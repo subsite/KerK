@@ -200,70 +200,68 @@ namespace KerK
         {
             "XX.XX", "XXXXX", "XXX..", "XX...", "XX...", "XX...", "XX...", "XX...",
         };
+        // The probe: B solar panel, O body, W boom and antenna.
+        static readonly string[] Probe =
+        {
+            "....W....", "BB..W..BB", "BB.OOO.BB", "BBWOOOWBB", "BB.OOO.BB", "BB.....BB",
+        };
 
         /// <summary>
         /// The toolbar picture, drawn here so that the mod ships no image file: the
-        /// name KerK with an orbit passing behind it and a craft on the orbit.
+        /// name KerK over two orbits, with a probe at the end of a transfer from the
+        /// inner one to the outer one.
         /// </summary>
         static Texture2D DrawIcon()
         {
-            const float rx = 16.5f, ry = 11f, width = 1.8f, craft = 2.6f;
-            const float tilt = 24f * Mathf.Deg2Rad, craftAt = 42f * Mathf.Deg2Rad;
+            const float inner = 10f, outer = 15.5f, line = 1.2f, arc = 2f;
+            const float tilt = 62f * Mathf.Deg2Rad;
             const int textY = 13;
-            var ring = new Color(0.49f, 0.75f, 1f, 1f);
+            var grey = new Color(0.67f, 0.71f, 0.75f, 1f);
+            var blue = new Color(0.49f, 0.75f, 1f, 1f);
             var halo = new Color(0.07f, 0.09f, 0.11f, 0.9f);
-            var dot = new Color(1f, 0.62f, 0.24f, 1f);
             float cos = Mathf.Cos(tilt), sin = Mathf.Sin(tilt);
+            // The transfer is half an ellipse that touches both orbits: half its
+            // long axis, half its short one, and where its middle is.
+            float a = (inner + outer) / 2, b = Mathf.Sqrt(inner * outer), shift = -(outer - inner) / 2;
 
             // Rows count from the bottom of the picture.
             var pixels = new Color[IconSize * IconSize];
-            for (int y = 0; y < IconSize; y++)
+            Paint(pixels, grey, (dx, dy) => Ring(dx, dy, inner, inner, line));
+            Paint(pixels, grey, (dx, dy) => Ring(dx, dy, outer, outer, line));
+            Paint(pixels, blue, (dx, dy) =>
             {
-                for (int x = 0; x < IconSize; x++)
-                {
-                    float a = Coverage(x, y, (dx, dy) =>
-                    {
-                        float u = dx * cos + dy * sin, w = -dx * sin + dy * cos;
-                        return Sq(u / (rx + width / 2)) + Sq(w / (ry + width / 2)) <= 1 &&
-                               Sq(u / (rx - width / 2)) + Sq(w / (ry - width / 2)) >= 1;
-                    });
-                    pixels[y * IconSize + x] = new Color(ring.r, ring.g, ring.b, a);
-                }
-            }
+                float u = dx * cos + dy * sin, w = -dx * sin + dy * cos;
+                return w >= 0 && Ring(u - shift, w, a, b, arc);
+            });
 
             // K e r K: 7 + 6 + 5 + 7 pixels wide with one between, 28 in all. The
-            // dark rim keeps the letters clear of the orbit and of the toolbar.
-            var text = new bool[IconSize * IconSize];
-            Glyph(text, 5, textY, GlyphK);
-            Glyph(text, 13, textY, GlyphE);
-            Glyph(text, 20, textY, GlyphR);
-            Glyph(text, 26, textY, GlyphK);
-            for (int i = 0; i < text.Length; i++)
+            // probe sits where the transfer meets the outer orbit.
+            var marks = new Color[IconSize * IconSize];
+            var ink = new Dictionary<char, Color> { { 'X', Color.white } };
+            Sprite(marks, 5, textY, GlyphK, ink);
+            Sprite(marks, 13, textY, GlyphE, ink);
+            Sprite(marks, 20, textY, GlyphR, ink);
+            Sprite(marks, 26, textY, GlyphK, ink);
+            Sprite(marks, Mathf.RoundToInt(IconSize / 2f - outer * cos - 4.5f),
+                Mathf.RoundToInt(IconSize / 2f - outer * sin - 3f), Probe,
+                new Dictionary<char, Color>
+                {
+                    { 'B', new Color(0.62f, 0.82f, 1f, 1f) },
+                    { 'O', new Color(1f, 0.62f, 0.24f, 1f) },
+                    { 'W', Color.white },
+                });
+            // A dark rim keeps them clear of the orbits and of the toolbar.
+            for (int i = 0; i < marks.Length; i++)
             {
-                if (!text[i]) continue;
+                if (marks[i].a == 0) continue;
                 int x = i % IconSize, y = i / IconSize;
                 for (int oy = -1; oy <= 1; oy++)
                     for (int ox = -1; ox <= 1; ox++)
                         if (x + ox >= 0 && x + ox < IconSize && y + oy >= 0 && y + oy < IconSize)
                             pixels[(y + oy) * IconSize + x + ox] = halo;
             }
-            for (int i = 0; i < text.Length; i++)
-                if (text[i]) pixels[i] = Color.white;
-
-            float cx = rx * Mathf.Cos(craftAt) * cos - ry * Mathf.Sin(craftAt) * sin;
-            float cy = rx * Mathf.Cos(craftAt) * sin + ry * Mathf.Sin(craftAt) * cos;
-            for (int y = 0; y < IconSize; y++)
-            {
-                for (int x = 0; x < IconSize; x++)
-                {
-                    float a = Coverage(x, y, (dx, dy) => Sq(dx - cx) + Sq(dy - cy) <= craft * craft);
-                    if (a <= 0) continue;
-                    Color old = pixels[y * IconSize + x];
-                    pixels[y * IconSize + x] = new Color(
-                        dot.r * a + old.r * (1 - a), dot.g * a + old.g * (1 - a),
-                        dot.b * a + old.b * (1 - a), Mathf.Max(a, old.a));
-                }
-            }
+            for (int i = 0; i < marks.Length; i++)
+                if (marks[i].a > 0) pixels[i] = marks[i];
 
             var tex = new Texture2D(IconSize, IconSize, TextureFormat.ARGB32, false);
             tex.SetPixels(pixels);
@@ -288,13 +286,46 @@ namespace KerK
             return hits / 16f;
         }
 
-        /// <summary>Marks a letter's pixels, its bottom left corner at x, y.</summary>
-        static void Glyph(bool[] text, int x, int y, string[] rows)
+        /// <summary>Whether a point is on the line of an ellipse around the middle.</summary>
+        static bool Ring(float u, float w, float a, float b, float width)
+        {
+            return Sq(u / (a + width / 2)) + Sq(w / (b + width / 2)) <= 1 &&
+                   Sq(u / (a - width / 2)) + Sq(w / (b - width / 2)) >= 1;
+        }
+
+        /// <summary>Paints a shape over what is there, with smooth edges.</summary>
+        static void Paint(Color[] pixels, Color color, Func<float, float, bool> inside)
+        {
+            for (int y = 0; y < IconSize; y++)
+            {
+                for (int x = 0; x < IconSize; x++)
+                {
+                    float a = Coverage(x, y, inside);
+                    if (a <= 0) continue;
+                    Color old = pixels[y * IconSize + x];
+                    float k = old.a * (1 - a), sum = a + k;
+                    pixels[y * IconSize + x] = new Color(
+                        (color.r * a + old.r * k) / sum, (color.g * a + old.g * k) / sum,
+                        (color.b * a + old.b * k) / sum, sum);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Puts a small picture's pixels in place, its bottom left corner at x, y;
+        /// each letter of its rows is a color, and any other character nothing.
+        /// </summary>
+        static void Sprite(Color[] marks, int x, int y, string[] rows, Dictionary<char, Color> colors)
         {
             for (int r = 0; r < rows.Length; r++)
+            {
                 for (int c = 0; c < rows[r].Length; c++)
-                    if (rows[r][c] == 'X')
-                        text[(y + rows.Length - 1 - r) * IconSize + x + c] = true;
+                {
+                    Color color;
+                    if (colors.TryGetValue(rows[r][c], out color))
+                        marks[(y + rows.Length - 1 - r) * IconSize + x + c] = color;
+                }
+            }
         }
     }
 }
