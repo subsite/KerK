@@ -54,13 +54,17 @@ namespace KerK
             return p != null ? Convert.ToDouble(p.GetValue(alarm, null)) : double.NaN;
         }
 
-        /// <summary>Telemetry: whether the mod is there, and its alarms by time.</summary>
+        /// <summary>
+        /// Telemetry: the alarms of the game's own alarm clock and of the mod, by
+        /// time. "available" says that there is at least one of the two here.
+        /// </summary>
         public static object Info()
         {
-            var d = new Obj { { "available", Find() } };
-            if (kac == null) return d;
+            bool mod = Find();
+            AlarmClockScenario stock = AlarmClockScenario.Instance;
+            var d = new Obj { { "available", mod || stock != null }, { "mod", mod } };
             var list = new List<Obj>();
-            IList alarms = Alarms();
+            IList alarms = mod ? Alarms() : null;
             if (alarms != null)
             {
                 foreach (object alarm in alarms)
@@ -70,6 +74,7 @@ namespace KerK
                     var item = new Obj
                     {
                         { "id", Field(alarm, "ID") as string },
+                        { "source", "Kerbal Alarm Clock" },
                         { "name", Field(alarm, "Name") as string },
                         { "notes", Field(alarm, "Notes") as string },
                         { "kind", Convert.ToString(Field(alarm, "TypeOfAlarm")) },
@@ -81,9 +86,34 @@ namespace KerK
                         foreach (Vessel v in FlightGlobals.Vessels)
                         {
                             if (v == null || v.id.ToString() != vesselId) continue;
-                            item["vesselId"] = vesselId;
-                            item["vessel"] = v.vesselName;
-                            item["active"] = v == FlightGlobals.ActiveVessel;
+                            AddVessel(item, v);
+                            break;
+                        }
+                    }
+                    list.Add(item);
+                }
+            }
+            if (stock != null && stock.alarms != null)
+            {
+                foreach (AlarmTypeBase alarm in stock.alarms.Values)
+                {
+                    if (alarm == null) continue;
+                    var item = new Obj
+                    {
+                        { "id", "stock:" + alarm.Id },
+                        { "source", "Stock alarm clock" },
+                        { "name", alarm.title },
+                        { "notes", alarm.description },
+                        { "kind", alarm.TypeName },
+                        { "ut", alarm.ut },
+                        { "triggered", alarm.Triggered },
+                    };
+                    if (alarm.vesselId != 0)
+                    {
+                        foreach (Vessel v in FlightGlobals.Vessels)
+                        {
+                            if (v == null || v.persistentId != alarm.vesselId) continue;
+                            AddVessel(item, v);
                             break;
                         }
                     }
@@ -93,6 +123,13 @@ namespace KerK
             list.Sort((a, b) => ((double)a["ut"]).CompareTo((double)b["ut"]));
             d["list"] = list;
             return d;
+        }
+
+        static void AddVessel(Obj item, Vessel v)
+        {
+            item["vesselId"] = v.id.ToString();
+            item["vessel"] = v.vesselName;
+            item["active"] = v == FlightGlobals.ActiveVessel;
         }
 
         static object Api()

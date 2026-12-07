@@ -145,7 +145,7 @@ const MECHJEB = {
 const ALARM_CLOCK = {
   name: 'Kerbal Alarm Clock',
   repo: 'https://github.com/linuxgurugamer/KerbalAlarmClock',
-  found: (t) => (t.alarms ? !!t.alarms.available : null),
+  found: (t) => (t.alarms ? !!t.alarms.mod : null),
   missing: 'not installed',
 };
 
@@ -1472,8 +1472,8 @@ const crewPanel = (() => {
 
 // ------------------------------------------------------------- alarm clock
 
-// The alarms of the Kerbal Alarm Clock mod, shown here. They are made, changed
-// and removed in the game, where the mod has the full set of alarm types.
+// The alarms of the game's own alarm clock and of the Kerbal Alarm Clock mod,
+// shown here. They are made, changed and removed in the game.
 const alarmsPanel = (() => {
   let list, missing;
   let key = null;
@@ -1483,14 +1483,13 @@ const alarmsPanel = (() => {
     id: 'alarms', title: 'Alarm clock', always: true,
     needs: {
       mod: ALARM_CLOCK,
-      text: 'Optional. The alarms are kept and rung by the Kerbal Alarm Clock mod ' +
-        'in the game; this panel shows them, and alarms are added, changed and ' +
-        'deleted in the game. The stock alarm clock is not used. Without the mod ' +
-        'the panel stays empty.',
+      text: 'Optional. The panel shows the alarms of the game\'s own alarm clock ' +
+        'and, when it is installed, of the Kerbal Alarm Clock mod. Alarms are ' +
+        'added, changed and deleted in the game.',
     },
     build(body) {
       missing = el('p', { class: 'muted', hidden: true },
-        'The Kerbal Alarm Clock mod is not installed.');
+        'The alarm clock is not available here.');
       list = el('div', { class: 'alarm-list' });
       body.append(missing, list);
     },
@@ -1517,7 +1516,9 @@ const alarmsPanel = (() => {
             buttons.append(el('button', { class: 'small', title: 'Fly ' + a.vessel,
               onclick: () => run('vessel.fly', { id: a.vesselId }) }, 'Fly'));
           }
-          list.append(el('div', { class: 'alarm', title: a.notes || '' },
+          list.append(el('div', {
+            class: 'alarm', title: [a.source, a.notes].filter(Boolean).join(': '),
+          },
             el('span', { class: 'name' }, a.name,
               a.vessel && !a.name.includes(a.vessel)
                 ? el('span', { class: 'muted' }, ' ' + a.vessel) : ''),
