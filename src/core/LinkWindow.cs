@@ -186,35 +186,62 @@ namespace KerK
             GUI.DragWindow();
         }
 
+        // The letters of the toolbar picture, drawn by hand for its 38 pixels.
+        static readonly string[] GlyphK =
+        {
+            "XX...XX", "XX..XX.", "XX.XX..", "XXXX...", "XXX....", "XXX....",
+            "XXXX...", "XX.XX..", "XX..XX.", "XX...XX", "XX...XX",
+        };
+        static readonly string[] GlyphE =
+        {
+            ".XXXX.", "XX..XX", "XX..XX", "XXXXXX", "XX....", "XX....", "XX..XX", ".XXXX.",
+        };
+        static readonly string[] GlyphR =
+        {
+            "XX.XX", "XXXXX", "XXX..", "XX...", "XX...", "XX...", "XX...", "XX...",
+        };
+
         /// <summary>
         /// The toolbar picture, drawn here so that the mod ships no image file: a
-        /// kneeboard, which is a clipboard with a few lines of writing.
+        /// kneeboard, which is a clipboard, with the name KerK written on it.
         /// </summary>
         static Texture2D DrawIcon()
         {
             var clear = new Color(0f, 0f, 0f, 0f);
-            var board = new Color(0.82f, 0.86f, 0.91f, 1f);
+            var board = new Color(0.87f, 0.90f, 0.93f, 1f);
             var edge = new Color(0.08f, 0.10f, 0.13f, 1f);
-            var clip = new Color(0.48f, 0.53f, 0.60f, 1f);
-            var ink = new Color(0.16f, 0.20f, 0.25f, 1f);
-            var accent = new Color(0.25f, 0.62f, 0.95f, 1f);
+            var clip = new Color(0.44f, 0.49f, 0.55f, 1f);
+            var ink = new Color(0.07f, 0.09f, 0.11f, 1f);
+            var accent = new Color(0.12f, 0.50f, 0.84f, 1f);
 
             var pixels = new Color[IconSize * IconSize];
             for (int i = 0; i < pixels.Length; i++) pixels[i] = clear;
             // Rows count from the bottom of the picture.
-            Fill(pixels, 6, 2, 31, 33, edge);
-            Fill(pixels, 7, 3, 30, 32, board);
-            Fill(pixels, 13, 30, 24, 36, edge);
-            Fill(pixels, 14, 31, 23, 35, clip);
-            Fill(pixels, 11, 24, 26, 25, accent);
-            Fill(pixels, 11, 19, 26, 20, ink);
-            Fill(pixels, 11, 14, 22, 15, ink);
-            Fill(pixels, 11, 9, 26, 10, ink);
+            Fill(pixels, 2, 1, 35, 32, edge);
+            Fill(pixels, 3, 2, 34, 31, board);
+            Fill(pixels, 12, 29, 25, 36, edge);
+            Fill(pixels, 13, 30, 24, 35, clip);
+            // K e r K: 7 + 6 + 5 + 7 pixels wide with one between, 28 in all.
+            Glyph(pixels, 5, 11, GlyphK, ink);
+            Glyph(pixels, 13, 11, GlyphE, ink);
+            Glyph(pixels, 20, 11, GlyphR, ink);
+            Glyph(pixels, 26, 11, GlyphK, ink);
+            Fill(pixels, 5, 6, 24, 7, accent);
 
             var tex = new Texture2D(IconSize, IconSize, TextureFormat.ARGB32, false);
+            tex.filterMode = FilterMode.Point;
             tex.SetPixels(pixels);
             tex.Apply();
             return tex;
+        }
+
+        /// <summary>Draws a letter with its bottom left corner at x, y.</summary>
+        static void Glyph(Color[] pixels, int x, int y, string[] rows, Color color)
+        {
+            for (int r = 0; r < rows.Length; r++)
+                for (int c = 0; c < rows[r].Length; c++)
+                    if (rows[r][c] == 'X')
+                        pixels[(y + rows.Length - 1 - r) * IconSize + x + c] = color;
         }
 
         static void Fill(Color[] pixels, int x0, int y0, int x1, int y1, Color color)
