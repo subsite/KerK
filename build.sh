@@ -42,7 +42,8 @@ version="$(tr -d '[:space:]' < "$root/VERSION")"
 refs=()
 for name in mscorlib System System.Core Assembly-CSharp Assembly-CSharp-firstpass \
             UnityEngine UnityEngine.CoreModule UnityEngine.UI \
-            UnityEngine.ImageConversionModule; do
+            UnityEngine.ImageConversionModule UnityEngine.IMGUIModule \
+            UnityEngine.AnimationModule; do
   if [ -f "$managed/$name.dll" ]; then
     refs+=("-r:$managed/$name.dll")
   elif [ -n "${KSP_BCL:-}" ] && [ -f "$KSP_BCL/$name.dll" ]; then

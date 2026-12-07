@@ -26,6 +26,7 @@ namespace KerK
 
         WebServer server;
         BodyImages bodyImages;
+        LinkWindow link;
         float interval = 0.2f;
         float nextSend;
         readonly HashSet<string> loggedErrors = new HashSet<string>();
@@ -86,11 +87,20 @@ namespace KerK
                 bodyImages = new BodyImages(server, Log);
                 Log("Panel at http://" + (bind.Equals(IPAddress.Any) ? "localhost" : bind.ToString()) +
                     ":" + port + "/  (files: " + webRoot + ", core built " + BuildTime + ")");
+                link = LinkWindow.Create(LinkWindow.Urls(bind, port),
+                    bind.Equals(IPAddress.Any) ? "" :
+                    "Only this computer can open it. For other devices, set bind = 0.0.0.0 in " +
+                    "GameData/KerK/PluginData/settings.cfg and restart the game.");
             }
             catch (Exception e)
             {
                 Log("Could not start server on " + bind + ":" + port + ": " + e.Message);
                 server = null;
+                if (link == null)
+                    link = LinkWindow.Create(new string[0],
+                        "The panel is not running: could not listen on " + bind + ":" + port +
+                        " (" + e.Message + "). Change the port in " +
+                        "GameData/KerK/PluginData/settings.cfg.");
             }
         }
 
@@ -98,6 +108,8 @@ namespace KerK
         {
             if (server != null) server.Stop();
             server = null;
+            if (link != null) link.Close();
+            link = null;
         }
 
         public void Update()

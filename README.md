@@ -19,7 +19,8 @@ game: on a second screen, a tablet or another computer.
 1. Download `KerK-<version>.zip` from the
    [releases](https://github.com/subsite/KerbalKneeboard/releases).
 2. Copy the `KerK` folder inside its `GameData` into the game's `GameData`.
-3. Start the game and open <http://127.0.0.1:8090/> in a browser.
+3. Start the game and open <http://127.0.0.1:8090/> in a browser. The KerK
+   button in the game's toolbar shows the address, and opens or copies it.
 
 The port, the address to listen on and the update rate are set in
 `GameData/KerK/PluginData/settings.cfg`. By default the panel only answers on the
