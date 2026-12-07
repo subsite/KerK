@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kerbal Kneeboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <span id="conn" class="dot off" title="Disconnected"></span>
+    <h1 id="vesselName">Kerbal Kneeboard</h1>
+    <span class="head-item"><label>MET</label> <b id="met">–</b></span>
+    <span class="head-item"><label>UT</label> <b id="ut">–</b></span>
+    <span class="head-item" id="warpBox" hidden><label>Warp</label> <b id="warp"></b>
+      <button id="warpCancel" class="small">Stop</button></span>
+    <span id="paused" class="notice" hidden>Game paused</span>
+    <span id="notice" class="notice">Connecting…</span>
+    <span class="spacer"></span>
+    <span class="head-item" title="When the running backend was built"><label>Backend</label> <b id="build">–</b></span>
+    <details id="panelMenu">
+      <summary>Panels</summary>
+      <div id="panelToggles"></div>
+    </details>
+  </header>
+
+  <nav id="bodies" aria-label="Map focus" hidden></nav>
+  <nav id="nearby" aria-label="Nearby vessels" hidden></nav>
+  <main id="panels"></main>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="format.js"></script>
+  <script src="icons.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

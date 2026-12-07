@@ -1,0 +1,13 @@
+# Build output (see build.sh)
+GameData/KSPDashboard/Plugins/
+GameData/KSPDashboard/PluginData/Core.bin
+GameData/KSPDashboard/Web
+
+# MechJeb's DLLs, copied from the game to compile against
+references/
+
+# Reference checkout of another project, and scratch files
+Telemachus-1/
+TEMP/
+
+.claude/
