@@ -20,6 +20,9 @@ namespace KerK
 
         string[] urls = new string[0];
         string note = "";
+        string portText = "";
+        string portError = "";
+        Func<int, string> changePort;
         ApplicationLauncherButton button;
         Texture2D icon;
         bool open;
@@ -28,17 +31,27 @@ namespace KerK
         int windowId;
 
         /// <summary>
-        /// Shows the addresses the server answers on, or, without any, only the
-        /// note saying what went wrong.
+        /// changePort moves the panel to the port typed in the window; it returns
+        /// what went wrong, or null.
         /// </summary>
-        public static LinkWindow Create(string[] urls, string note)
+        public static LinkWindow Create(Func<int, string> changePort)
         {
             var go = new GameObject("KerK link window");
             DontDestroyOnLoad(go);
             var window = go.AddComponent<LinkWindow>();
-            window.urls = urls;
-            window.note = note;
+            window.changePort = changePort;
             return window;
+        }
+
+        /// <summary>
+        /// Sets the addresses the server answers on (none when it is not running),
+        /// its port, and a note to show under them.
+        /// </summary>
+        public void Show(string[] urls, int port, string note)
+        {
+            this.urls = urls;
+            this.note = note;
+            portText = port.ToString();
         }
 
         public void Close()
@@ -147,6 +160,19 @@ namespace KerK
                 GUILayout.EndHorizontal();
             }
             if (note.Length > 0) GUILayout.Label(note);
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("Port", GUILayout.Width(40));
+            portText = GUILayout.TextField(portText, 5, GUILayout.Width(70));
+            if (GUILayout.Button("Apply", GUILayout.Width(70)))
+            {
+                int port;
+                portError = int.TryParse(portText.Trim(), out port)
+                    ? changePort(port) ?? ""
+                    : "The port must be a number.";
+            }
+            GUILayout.FlexibleSpace();
+            GUILayout.EndHorizontal();
+            if (portError.Length > 0) GUILayout.Label(portError);
             GUILayout.BeginHorizontal();
             GUILayout.Label("Version " + Release.Version);
             GUILayout.FlexibleSpace();

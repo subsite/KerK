@@ -27,6 +27,10 @@ namespace KerK
         WebServer server;
         BodyImages bodyImages;
         LinkWindow link;
+        IPAddress bind;
+        string webRoot;
+        string cfgPath;
+        int port;
         float interval = 0.2f;
         float nextSend;
         readonly HashSet<string> loggedErrors = new HashSet<string>();
@@ -78,30 +82,75 @@ namespace KerK
             }
             interval = (float)(1.0 / Math.Max(1, Math.Min(50, rate)));
 
-            IPAddress bind;
             if (!IPAddress.TryParse(bindText.Trim(), out bind)) bind = IPAddress.Loopback;
+            this.webRoot = webRoot;
+            this.cfgPath = cfgPath;
+            this.port = port;
+            string error = StartServer(port);
+            link = LinkWindow.Create(ChangePort);
+            ShowLink(error);
+        }
+
+        /// <summary>Starts a server on the port; returns what went wrong, or null.</summary>
+        string StartServer(int onPort)
+        {
             try
             {
-                server = new WebServer(bind, port, webRoot, Log);
-                server.Start();
+                var started = new WebServer(bind, onPort, webRoot, Log);
+                started.Start();
+                // Only now is the old one given up, so a port that cannot be used
+                // leaves the panel where it was.
+                if (server != null) server.Stop();
+                server = started;
+                port = onPort;
                 bodyImages = new BodyImages(server, Log);
                 Log("Panel at http://" + (bind.Equals(IPAddress.Any) ? "localhost" : bind.ToString()) +
                     ":" + port + "/  (files: " + webRoot + ", core built " + BuildTime + ")");
-                link = LinkWindow.Create(LinkWindow.Urls(bind, port),
-                    bind.Equals(IPAddress.Any) ? "" :
-                    "Only this computer can open it. For other devices, set bind = 0.0.0.0 in " +
-                    "GameData/KerK/PluginData/settings.cfg and restart the game.");
+                return null;
             }
             catch (Exception e)
             {
-                Log("Could not start server on " + bind + ":" + port + ": " + e.Message);
-                server = null;
-                if (link == null)
-                    link = LinkWindow.Create(new string[0],
-                        "The panel is not running: could not listen on " + bind + ":" + port +
-                        " (" + e.Message + "). Change the port in " +
-                        "GameData/KerK/PluginData/settings.cfg.");
+                Log("Could not start server on " + bind + ":" + onPort + ": " + e.Message);
+                return "Could not listen on port " + onPort + " (" + e.Message + ").";
             }
+        }
+
+        void ShowLink(string error)
+        {
+            const string cfg = "GameData/KerK/PluginData/settings.cfg";
+            if (server == null)
+                link.Show(new string[0], port, "The panel is not running. " + error +
+                    " Try another port.");
+            else
+                link.Show(LinkWindow.Urls(bind, port), port, bind.Equals(IPAddress.Any) ? "" :
+                    "Only this computer can open it. For other devices, set bind = 0.0.0.0 in " +
+                    cfg + " and restart the game.");
+        }
+
+        /// <summary>
+        /// Moves the panel to another port, from the window in the game, and keeps
+        /// the choice in the settings file. Returns what went wrong, or null.
+        /// </summary>
+        string ChangePort(int newPort)
+        {
+            if (newPort < 1024 || newPort > 65535) return "The port must be 1024 to 65535.";
+            if (server != null && newPort == port) return null;
+            string error = StartServer(newPort);
+            if (error != null) return error;
+            ShowLink(null);
+            try
+            {
+                ConfigNode cfg = File.Exists(cfgPath) ? ConfigNode.Load(cfgPath) : null;
+                if (cfg == null) cfg = new ConfigNode();
+                cfg.SetValue("port", newPort.ToString(), true);
+                cfg.Save(cfgPath);
+            }
+            catch (Exception e)
+            {
+                Log("Could not save the port: " + e.Message);
+                return "Now on port " + newPort + ", but the setting could not be saved.";
+            }
+            return null;
         }
 
         public void Stop()
