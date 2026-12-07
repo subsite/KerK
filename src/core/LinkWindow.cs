@@ -200,55 +200,64 @@ namespace KerK
         {
             "XX.XX", "XXXXX", "XXX..", "XX...", "XX...", "XX...", "XX...", "XX...",
         };
-        // The probe: B solar panel, O body, W boom and antenna.
-        static readonly string[] Probe =
+        // The rocket, as built in the game and flying to the right: F and Y its
+        // flame, E the engine, T the tank with its bands B, P the pod with its
+        // window W.
+        static readonly string[] Rocket =
         {
-            "....W....", "BB..W..BB", "BB.OOO.BB", "BBWOOOWBB", "BB.OOO.BB", "BB.....BB",
+            "......TTBTTTB.....",
+            "....E.TTBTTTBPP...",
+            ".FF.EETTBTTTBPPPP.",
+            "YFFFEETTBTTTBPWPPP",
+            ".FF.EETTBTTTBPPPP.",
+            "....E.TTBTTTBPP...",
+            "......TTBTTTB.....",
         };
 
         /// <summary>
         /// The toolbar picture, drawn here so that the mod ships no image file: the
-        /// name KerK over two orbits, with a probe at the end of a transfer from the
-        /// inner one to the outer one.
+        /// name KerK over an orbit, and a rocket that has left the orbit on a
+        /// transfer, with its path as a trail behind it.
         /// </summary>
         static Texture2D DrawIcon()
         {
-            const float inner = 10f, outer = 15.5f, line = 1.2f, arc = 2f;
-            const float tilt = 62f * Mathf.Deg2Rad;
-            const int textY = 13;
+            const float inner = 10f, outer = 15.5f, line = 1.2f, arc = 2.2f;
+            const int textY = 13, rocketX = 16, rocketY = 0;
             var grey = new Color(0.67f, 0.71f, 0.75f, 1f);
             var blue = new Color(0.49f, 0.75f, 1f, 1f);
             var halo = new Color(0.07f, 0.09f, 0.11f, 0.9f);
-            float cos = Mathf.Cos(tilt), sin = Mathf.Sin(tilt);
-            // The transfer is half an ellipse that touches both orbits: half its
-            // long axis, half its short one, and where its middle is.
+            // The transfer is half an ellipse from the top of the orbit, down its
+            // left side, to a point below it: half its long axis, half its short
+            // one, and where its middle is.
             float a = (inner + outer) / 2, b = Mathf.Sqrt(inner * outer), shift = -(outer - inner) / 2;
 
             // Rows count from the bottom of the picture.
             var pixels = new Color[IconSize * IconSize];
-            Paint(pixels, grey, (dx, dy) => Ring(dx, dy, inner, inner, line));
-            Paint(pixels, grey, (dx, dy) => Ring(dx, dy, outer, outer, line));
+            Paint(pixels, grey, (dx, dy) => Ring(dx, dy, inner, inner, line) ? 1f : 0f);
+            // The trail is faint where the rocket left the orbit and full at its end.
             Paint(pixels, blue, (dx, dy) =>
             {
-                float u = dx * cos + dy * sin, w = -dx * sin + dy * cos;
-                return w >= 0 && Ring(u - shift, w, a, b, arc);
+                float u = dy - shift, w = -dx;
+                if (w < 0 || !Ring(u, w, a, b, arc)) return 0f;
+                return 0.05f + 0.95f * Mathf.Atan2(w / b, u / a) / Mathf.PI;
             });
 
             // K e r K: 7 + 6 + 5 + 7 pixels wide with one between, 28 in all. The
-            // probe sits where the transfer meets the outer orbit.
+            // rocket flies level out of the end of the trail, under the name.
             var marks = new Color[IconSize * IconSize];
             var ink = new Dictionary<char, Color> { { 'X', Color.white } };
             Sprite(marks, 5, textY, GlyphK, ink);
             Sprite(marks, 13, textY, GlyphE, ink);
             Sprite(marks, 20, textY, GlyphR, ink);
             Sprite(marks, 26, textY, GlyphK, ink);
-            Sprite(marks, Mathf.RoundToInt(IconSize / 2f - outer * cos - 4.5f),
-                Mathf.RoundToInt(IconSize / 2f - outer * sin - 3f), Probe,
+            Sprite(marks, rocketX, rocketY, Rocket,
                 new Dictionary<char, Color>
                 {
-                    { 'B', new Color(0.62f, 0.82f, 1f, 1f) },
-                    { 'O', new Color(1f, 0.62f, 0.24f, 1f) },
-                    { 'W', Color.white },
+                    { 'T', new Color(0.95f, 0.96f, 0.97f, 1f) },  // tank
+                    { 'B', new Color(0.17f, 0.20f, 0.23f, 1f) },  // its bands
+                    { 'P', new Color(0.56f, 0.61f, 0.67f, 1f) },  // pod
+                    { 'W', new Color(0.10f, 0.13f, 0.16f, 1f) },  // its window
+                    { 'E', new Color(0.36f, 0.40f, 0.45f, 1f) },  // engine
                 });
             // A dark rim keeps them clear of the orbits and of the toolbar.
             for (int i = 0; i < marks.Length; i++)
@@ -262,6 +271,13 @@ namespace KerK
             }
             for (int i = 0; i < marks.Length; i++)
                 if (marks[i].a > 0) pixels[i] = marks[i];
+            // The flame has no rim: it runs into the trail.
+            Sprite(pixels, rocketX, rocketY, Rocket,
+                new Dictionary<char, Color>
+                {
+                    { 'F', new Color(1f, 0.62f, 0.24f, 1f) },
+                    { 'Y', new Color(1f, 0.85f, 0.45f, 1f) },
+                });
 
             var tex = new Texture2D(IconSize, IconSize, TextureFormat.ARGB32, false);
             tex.SetPixels(pixels);
@@ -272,18 +288,17 @@ namespace KerK
         static float Sq(float v) { return v * v; }
 
         /// <summary>
-        /// How much of a pixel a shape covers, for smooth edges: the share of 16
-        /// points in it that are inside. The shape is asked about points measured
-        /// from the middle of the picture.
+        /// How much of a pixel a shape covers, for smooth edges: its mean strength
+        /// at 16 points in the pixel. The shape is asked about points measured from
+        /// the middle of the picture.
         /// </summary>
-        static float Coverage(int x, int y, Func<float, float, bool> inside)
+        static float Coverage(int x, int y, Func<float, float, float> strength)
         {
-            int hits = 0;
+            float sum = 0;
             for (int i = 0; i < 4; i++)
                 for (int j = 0; j < 4; j++)
-                    if (inside(x + (i + 0.5f) / 4 - IconSize / 2f, y + (j + 0.5f) / 4 - IconSize / 2f))
-                        hits++;
-            return hits / 16f;
+                    sum += strength(x + (i + 0.5f) / 4 - IconSize / 2f, y + (j + 0.5f) / 4 - IconSize / 2f);
+            return sum / 16f;
         }
 
         /// <summary>Whether a point is on the line of an ellipse around the middle.</summary>
@@ -293,14 +308,17 @@ namespace KerK
                    Sq(u / (a - width / 2)) + Sq(w / (b - width / 2)) >= 1;
         }
 
-        /// <summary>Paints a shape over what is there, with smooth edges.</summary>
-        static void Paint(Color[] pixels, Color color, Func<float, float, bool> inside)
+        /// <summary>
+        /// Paints a shape over what is there, with smooth edges. The shape says how
+        /// strong it is at a point, from 0 (not there) to 1.
+        /// </summary>
+        static void Paint(Color[] pixels, Color color, Func<float, float, float> strength)
         {
             for (int y = 0; y < IconSize; y++)
             {
                 for (int x = 0; x < IconSize; x++)
                 {
-                    float a = Coverage(x, y, inside);
+                    float a = Coverage(x, y, strength);
                     if (a <= 0) continue;
                     Color old = pixels[y * IconSize + x];
                     float k = old.a * (1 - a), sum = a + k;
