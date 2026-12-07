@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds GameData/KSPDashboard with the Mono C# compiler:
+# Builds GameData/KerK with the Mono C# compiler:
 #
-#   Plugins/KSPDashboard.dll   the loader, the only DLL KSP loads itself
+#   Plugins/KerK.dll   the loader, the only DLL KSP loads itself
 #   PluginData/Core.bin        everything else; the loader reloads it when it
 #                              changes, so a build takes effect in the running game
 #   Web -> ../../web           link, so panel edits only need a browser reload
@@ -19,7 +19,7 @@ set -o errexit -o nounset -o pipefail
 root="$(cd "$(dirname "$0")" && pwd)"
 steam="$HOME/.local/share/Steam/steamapps/common"
 managed="${KSP_MANAGED:-$steam/Kerbal Space Program/KSP_Data/Managed}"
-out="$root/GameData/KSPDashboard"
+out="$root/GameData/KerK"
 
 refs=()
 for name in mscorlib System System.Core Assembly-CSharp Assembly-CSharp-firstpass \
@@ -37,7 +37,7 @@ mj_refs=()
 for dll in "$root"/references/*.dll; do mj_refs+=("-r:$dll"); done
 
 mkdir -p "$out/Plugins" "$out/PluginData"
-tmp="$(mktemp -d "${TMPDIR:-/tmp}/kspdash.XXXXXX")"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/kerk.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
 compile() { # <output file> <sources...>
@@ -53,7 +53,7 @@ install_file() { # <built file> <destination>
   mv "$2.new" "$2"
 }
 
-loader="$out/Plugins/KSPDashboard.dll"
+loader="$out/Plugins/KerK.dll"
 if [ ! -f "$loader" ] || [ -n "$(find "$root/src/loader" -newer "$loader" -print -quit)" ]
 then
   compile "$tmp/loader.dll" "$root"/src/loader/*.cs
@@ -64,7 +64,7 @@ fi
 # The game's Mono returns the already loaded copy when asked to load an assembly
 # with a name it knows, even from new bytes. So every build gets its own assembly
 # name (taken from the file name it is compiled to).
-core="$tmp/KSPDashboard.Core.$(date +%Y%m%d%H%M%S).dll"
+core="$tmp/KerK.Core.$(date +%Y%m%d%H%M%S).dll"
 compile "$core" "$root"/src/core/*.cs
 install_file "$core" "$out/PluginData/Core.bin"
 

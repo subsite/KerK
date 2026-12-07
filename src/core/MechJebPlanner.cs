@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using MuMech;
 
-namespace KSPDashboard
+namespace KerK
 {
     using Obj = Dictionary<string, object>;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Contracts;
 
-namespace KSPDashboard
+namespace KerK
 {
     using Obj = Dictionary<string, object>;
 

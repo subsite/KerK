@@ -1,7 +1,7 @@
 # Build output (see build.sh)
-GameData/KSPDashboard/Plugins/
-GameData/KSPDashboard/PluginData/Core.bin
-GameData/KSPDashboard/Web
+GameData/KerK/Plugins/
+GameData/KerK/PluginData/Core.bin
+GameData/KerK/Web
 
 # MechJeb's DLLs, copied from the game to compile against
 references/
@@ -11,3 +11,5 @@ Telemachus-1/
 TEMP/
 
 .claude/
+GameData/KerK/KerK.version
+dist/

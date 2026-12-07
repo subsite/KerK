@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 
-namespace KSPDashboard
+namespace KerK
 {
     using Obj = Dictionary<string, object>;
 

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace KSPDashboard
+namespace KerK
 {
     /// <summary>
     /// Small pictures of every celestial body, rendered once from the game's own
@@ -99,7 +99,7 @@ namespace KSPDashboard
             }
 
 
-            var go = new GameObject("KSPDashboard body camera");
+            var go = new GameObject("KerK body camera");
             RenderTexture rt = RenderTexture.GetTemporary(Size, Size, 24);
             RenderTexture previous = RenderTexture.active;
             Texture2D tex = null;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace KSPDashboard
+namespace KerK
 {
     using Obj = Dictionary<string, object>;
 

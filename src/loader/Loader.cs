@@ -3,13 +3,13 @@ using System.IO;
 using System.Reflection;
 using UnityEngine;
 
-[assembly: AssemblyTitle("KSPDashboard")]
+[assembly: AssemblyTitle("KerK")]
 [assembly: AssemblyVersion("0.1.0.0")]
-[assembly: KSPAssembly("KSPDashboard", 0, 1)]
+[assembly: KSPAssembly("KerK", 0, 1)]
 // Makes KSP load MechJeb2 first, and refuse to load this plugin without it.
 [assembly: KSPAssemblyDependency("MechJeb2", 2, 15)]
 
-namespace KSPDashboard
+namespace KerK
 {
     /// <summary>
     /// The only part KSP loads itself. All real code lives in PluginData/Core.bin, a
@@ -17,12 +17,12 @@ namespace KSPDashboard
     /// memory and loads it again whenever the file changes, so a new build takes
     /// effect without restarting the game.
     ///
-    /// Contract with the core: a public class KSPDashboard.Core with a constructor
+    /// Contract with the core: a public class KerK.Core with a constructor
     /// taking the mod folder, and public Update() and Stop() methods, all called on
     /// the Unity main thread.
     /// </summary>
     [KSPAddon(KSPAddon.Startup.Instantly, true)]
-    public class DashboardLoader : MonoBehaviour
+    public class KerKLoader : MonoBehaviour
     {
         string modDir;
         string corePath;
@@ -34,7 +34,7 @@ namespace KSPDashboard
 
         static void Log(string msg)
         {
-            Debug.Log("[KSPDashboard] " + msg);
+            Debug.Log("[KerK] " + msg);
         }
 
         void Awake()
@@ -85,7 +85,7 @@ namespace KSPDashboard
             try
             {
                 Assembly asm = Assembly.Load(File.ReadAllBytes(corePath));
-                Type type = asm.GetType("KSPDashboard.Core", true);
+                Type type = asm.GetType("KerK.Core", true);
                 object core = Activator.CreateInstance(type, modDir);
                 update = (Action)Delegate.CreateDelegate(typeof(Action), core, "Update");
                 stop = (Action)Delegate.CreateDelegate(typeof(Action), core, "Stop");

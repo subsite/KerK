@@ -6,13 +6,13 @@ using System.Reflection;
 using UnityEngine;
 
 // The automatic build/revision numbers record when this build was compiled.
-[assembly: AssemblyTitle("KSPDashboard.Core")]
+[assembly: AssemblyTitle("KerK.Core")]
 [assembly: AssemblyVersion("0.1.*")]
 
-namespace KSPDashboard
+namespace KerK
 {
     /// <summary>
-    /// Entry point of the reloadable part, created by DashboardLoader. Owns the web
+    /// Entry point of the reloadable part, created by KerKLoader. Owns the web
     /// server and, on the Unity main thread, executes incoming commands and
     /// broadcasts telemetry. Stop() must release everything, because a newer copy
     /// of this class is started right after it.
@@ -32,7 +32,7 @@ namespace KSPDashboard
 
         public static void Log(string msg)
         {
-            Debug.Log("[KSPDashboard] " + msg);
+            Debug.Log("[KerK] " + msg);
         }
 
         static string ReadBuildTime()

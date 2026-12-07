@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 
-namespace KSPDashboard
+namespace KerK
 {
     /// <summary>
     /// Minimal JSON reader/writer. Objects are Dictionary&lt;string, object&gt;,

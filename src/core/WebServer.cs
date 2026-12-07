@@ -8,7 +8,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 
-namespace KSPDashboard
+namespace KerK
 {
     /// <summary>One connected WebSocket client. Sends are queued and never block.</summary>
     public class WsClient
@@ -116,7 +116,7 @@ namespace KSPDashboard
             running = true;
             var t = new Thread(AcceptLoop);
             t.IsBackground = true;
-            t.Name = "KSPDashboard accept";
+            t.Name = "KerK accept";
             t.Start();
         }
 
@@ -145,7 +145,7 @@ namespace KSPDashboard
                 catch (Exception) { if (!running) return; continue; }
                 var t = new Thread(() => Handle(tcp));
                 t.IsBackground = true;
-                t.Name = "KSPDashboard client";
+                t.Name = "KerK client";
                 t.Start();
             }
         }
@@ -330,7 +330,7 @@ namespace KSPDashboard
             lock (clients) clients.Add(client);
             var sender = new Thread(client.SenderLoop);
             sender.IsBackground = true;
-            sender.Name = "KSPDashboard send";
+            sender.Name = "KerK send";
             sender.Start();
             log("Client connected: " + tcp.Client.RemoteEndPoint);
             try

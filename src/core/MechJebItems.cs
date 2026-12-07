@@ -4,7 +4,7 @@ using System.Reflection;
 using KSP.Localization;
 using MuMech;
 
-namespace KSPDashboard
+namespace KerK
 {
     using Obj = Dictionary<string, object>;
 
