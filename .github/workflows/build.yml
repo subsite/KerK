@@ -2,7 +2,7 @@
 #
 # The game's own DLLs are not in this repository. The build compiles against the
 # community's stripped reference copies (KSPModdingLibs/KSPLibs: type and method
-# information only) and against MechJeb as CKAN installs it.
+# information only) and against MechJeb's latest dev release.
 name: Build
 
 on:
@@ -34,13 +34,13 @@ jobs:
       - name: Install the Mono compiler
         run: sudo apt-get update && sudo apt-get install -y mono-devel zip unzip
 
-      - name: Set up CKAN
-        uses: KSPModdingLibs/KSPBuildTools/.github/actions/setup-ckan@1.1.1
-
-      - name: Install MechJeb
-        uses: KSPModdingLibs/KSPBuildTools/.github/actions/install-dependencies@1.1.1
-        with:
-          dependency-identifiers: MechJeb2-dev
+      - name: Download MechJeb
+        run: |
+          tag="$(gh api 'repos/MuMech/MechJeb2/releases?per_page=1' --jq '.[0].tag_name')"
+          echo "MechJeb $tag"
+          gh release download "$tag" --repo MuMech/MechJeb2 \
+            --pattern 'MechJeb2-*.zip' -O /tmp/mechjeb.zip
+          unzip -q -o /tmp/mechjeb.zip -d /tmp/mechjeb
 
       - name: Download the KSP reference DLLs
         run: |
@@ -53,7 +53,7 @@ jobs:
           bcl="$(find /usr/lib/mono -maxdepth 1 -name '4.7*-api' -type d | sort -rV | head -1)"
           export KSP_MANAGED="$KSP_ROOT/KSP_x64_Data/Managed"
           export KSP_BCL="${bcl:-/usr/lib/mono/4.5}"
-          export MECHJEB_PLUGINS="$KSP_ROOT/GameData/MechJeb2/Plugins"
+          export MECHJEB_PLUGINS="$(dirname "$(find /tmp/mechjeb -name MechJeb2.dll | head -1)")"
           ./build.sh package
 
       - name: Upload the build
