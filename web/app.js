@@ -1472,108 +1472,33 @@ const crewPanel = (() => {
 
 // ------------------------------------------------------------- alarm clock
 
-// Reads "2h 30m", "1d", "90" (seconds) and the like; days and years are the
-// game's (Kerbin or Earth, as set in the game). Null when it makes no sense.
-function parseDuration(text, kerbin) {
-  const day = kerbin ? 21600 : 86400;
-  const unit = { y: (kerbin ? 426 : 365) * day, d: day, h: 3600, m: 60, s: 1 };
-  const parts = text.trim().toLowerCase().match(/[\d.]+\s*[ydhms]?/g);
-  if (!parts || parts.join('').replace(/\s/g, '') !== text.toLowerCase().replace(/\s/g, '')) {
-    return null;
-  }
-  let total = 0;
-  for (const part of parts) {
-    const n = parseFloat(part);
-    if (!isFinite(n)) return null;
-    total += n * unit[part.slice(-1).match(/[ydhms]/) ? part.slice(-1) : 's'];
-  }
-  return total > 0 ? total : null;
-}
-
-// The alarms of the Kerbal Alarm Clock mod: listed, added and removed here, but
-// kept and rung by the mod in the game.
+// The alarms of the Kerbal Alarm Clock mod, shown here. They are made, changed
+// and removed in the game, where the mod has the full set of alarm types.
 const alarmsPanel = (() => {
-  let list, form, missing, nameInput, inInput, marginInput, actionSelect;
+  let list, missing;
   let key = null;
   const countdowns = new Map(); // alarm id -> [span, ut]
-  const events = [];            // [button, (t) => ut or null, label]
-
-  function add(name, ut, margin, forVessel) {
-    run('alarm.add', {
-      name, ut, margin, vessel: forVessel, action: actionSelect.value,
-    });
-  }
-
-  function eventButton(label, title, what, when) {
-    const b = el('button', {
-      class: 'small', title,
-      onclick: () => {
-        const ut = last && when(last);
-        if (!ut) return;
-        const margin = Math.max(0, parseFloat(marginInput.value) || 0);
-        const vessel = last.vessel ? last.vessel.name + ': ' : '';
-        add(nameInput.value.trim() || vessel + what, ut - margin, margin, true);
-        nameInput.value = '';
-      },
-    }, label);
-    events.push([b, when]);
-    return b;
-  }
 
   return {
     id: 'alarms', title: 'Alarm clock', always: true,
     needs: {
       mod: ALARM_CLOCK,
       text: 'Optional. The alarms are kept and rung by the Kerbal Alarm Clock mod ' +
-        'in the game; this panel lists, adds and deletes them. The stock alarm ' +
-        'clock is not used. Without the mod the panel stays empty.',
+        'in the game; this panel shows them, and alarms are added, changed and ' +
+        'deleted in the game. The stock alarm clock is not used. Without the mod ' +
+        'the panel stays empty.',
     },
     build(body) {
       missing = el('p', { class: 'muted', hidden: true },
         'The Kerbal Alarm Clock mod is not installed.');
       list = el('div', { class: 'alarm-list' });
-      nameInput = el('input', { type: 'text', placeholder: 'Name (optional)' });
-      inInput = el('input', { type: 'text', class: 'num', placeholder: '2h 30m', title:
-        'Time from now: y, d, h, m, s. A bare number is seconds.' });
-      marginInput = el('input', { type: 'number', class: 'num short', value: '60', min: '0',
-        title: 'Seconds before the event that the alarm goes off' });
-      actionSelect = el('select', { title: 'What the alarm does' },
-        el('option', { value: 'kill' }, 'Stop warp'),
-        el('option', { value: 'pause' }, 'Pause game'),
-        el('option', { value: 'message' }, 'Message only'));
-      actionSelect.value = store.get('alarm.action', 'kill');
-      actionSelect.addEventListener('change', () => store.set('alarm.action', actionSelect.value));
-      const addTimed = () => {
-        const seconds = parseDuration(inInput.value, !!(last && last.kerbinTime));
-        if (!seconds || !last || !last.ut) { toast('Give a time like 2h 30m'); return; }
-        add(nameInput.value.trim() || 'Alarm', last.ut + seconds, 0, false);
-        nameInput.value = '';
-        inInput.value = '';
-      };
-      inInput.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addTimed(); });
-      form = el('div', { class: 'alarm-form' },
-        el('div', { class: 'row' }, nameInput, actionSelect),
-        el('div', { class: 'row' }, el('label', {}, 'In'), inInput,
-          el('button', { class: 'small', onclick: addTimed }, 'Add alarm')),
-        el('div', { class: 'row' }, el('label', {}, 'At'),
-          eventButton('Node', 'Next maneuver node', 'maneuver node',
-            (t) => t.nodes && t.nodes[0] && t.nodes[0].ut),
-          eventButton('Ap', 'Apoapsis', 'apoapsis',
-            (t) => t.orbit && F.ok(t.orbit.timeToAp) && t.ut + t.orbit.timeToAp),
-          eventButton('Pe', 'Periapsis', 'periapsis',
-            (t) => t.orbit && F.ok(t.orbit.timeToPe) && t.orbit.timeToPe > 0 &&
-              t.ut + t.orbit.timeToPe),
-          eventButton('SOI', 'Change of sphere of influence', 'SOI change',
-            (t) => t.orbit && t.orbit.transitionUt),
-          el('label', {}, 'minus'), marginInput, el('label', {}, 's')));
-      body.append(missing, list, form);
+      body.append(missing, list);
     },
     update(t) {
       const info = t.alarms || {};
       missing.hidden = info.available !== false;
-      list.hidden = form.hidden = !info.available;
+      list.hidden = !info.available;
       if (!info.available) return;
-      for (const [b, when] of events) b.disabled = !t.flight || !when(t);
 
       const alarms = info.list || [];
       const newKey = alarms.map((a) => a.id + a.name + a.ut + a.vessel + a.active).join('|');
@@ -1592,8 +1517,6 @@ const alarmsPanel = (() => {
             buttons.append(el('button', { class: 'small', title: 'Fly ' + a.vessel,
               onclick: () => run('vessel.fly', { id: a.vesselId }) }, 'Fly'));
           }
-          buttons.append(el('button', { class: 'small', title: 'Delete this alarm',
-            onclick: () => run('alarm.remove', { id: a.id }) }, '×'));
           list.append(el('div', { class: 'alarm', title: a.notes || '' },
             el('span', { class: 'name' }, a.name,
               a.vessel && !a.name.includes(a.vessel)

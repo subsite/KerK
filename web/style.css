@@ -202,11 +202,6 @@ h1 { margin: 0; font-size: 17px; font-weight: 600; }
 .alarm .left.due { color: var(--bad); }
 .alarm .muted { font-size: 12px; margin: 0; }
 .alarm .buttons { display: inline-flex; gap: 3px; }
-.alarm-form { margin-top: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
-.alarm-form input[type="text"] { flex: 1; min-width: 0; }
-.alarm-form input.num { flex: 0 1 90px; }
-.alarm-form input.short { flex: 0 0 56px; width: 56px; }
-.alarm-form select { flex: 0 0 auto; }
 .alarm-list p, .contracts p { margin: 0; }
 .contracts summary { display: flex; align-items: baseline; gap: 8px; cursor: pointer; }
 .contracts summary::before { content: '\25b8'; color: var(--muted); }
