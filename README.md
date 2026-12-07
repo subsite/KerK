@@ -1,4 +1,4 @@
-# Kerbal Kneeboard
+# KerK - Kerbal Kneeboard
 
 Kerbal Kneeboard (KerK for short) is a mod for Kerbal Space Program 1 that puts
 flight data, MechJeb control and a delta-v planner in a web browser beside the
