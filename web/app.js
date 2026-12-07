@@ -1980,7 +1980,7 @@ function render(t) {
   setText($('#build'), t.build ? t.build.slice(11) : F.DASH);
   if (!t.flight) {
     showNotice('No vessel in flight (' + t.scene.toLowerCase() + ')', true);
-    setText($('#vesselName'), 'Kerbal Kneeboard');
+    setText($('#vesselName'), 'Kneeboard');
     setText($('#met'), F.DASH);
     setText($('#ut'), t.game ? F.date(t.ut) : F.DASH);
     $('#warpBox').hidden = !(t.game && t.warp > 1.01);
@@ -1997,7 +1997,7 @@ function render(t) {
   showNotice('');
   bodiesBar.update(t);
   vesselSwitcher.update(t);
-  setText($('#vesselName'), t.vessel ? t.vessel.name : 'Kerbal Kneeboard');
+  setText($('#vesselName'), t.vessel ? t.vessel.name : 'Kneeboard');
   setText($('#met'), t.vessel ? F.time(Math.floor(t.vessel.met)) : F.DASH);
   setText($('#ut'), F.date(t.ut));
   $('#warpBox').hidden = !(t.warp > 1.01);
