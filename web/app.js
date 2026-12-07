@@ -103,15 +103,25 @@ function showNotice(text, keepPanels = false) {
   if (text) $('#nearby').hidden = true;
 }
 
+// Settings saved under the project's first name are carried over, once.
+try {
+  for (const key of Object.keys(localStorage)) {
+    if (!key.startsWith('kspdash.')) continue;
+    const moved = 'kerk.' + key.slice(8);
+    if (localStorage.getItem(moved) == null) localStorage.setItem(moved, localStorage.getItem(key));
+    localStorage.removeItem(key);
+  }
+} catch (e) { /* the settings start empty */ }
+
 const store = {
   get(key, def) {
     try {
-      const v = localStorage.getItem('kspdash.' + key);
+      const v = localStorage.getItem('kerk.' + key);
       return v == null ? def : JSON.parse(v);
     } catch (e) { return def; }
   },
   set(key, value) {
-    try { localStorage.setItem('kspdash.' + key, JSON.stringify(value)); } catch (e) { /* */ }
+    try { localStorage.setItem('kerk.' + key, JSON.stringify(value)); } catch (e) { /* */ }
   },
 };
 
@@ -1978,9 +1988,10 @@ function render(t) {
   F.setKerbinTime(t.kerbinTime);
   showNeeds(t);
   setText($('#build'), t.build ? t.build.slice(11) : F.DASH);
+  setText($('#version'), t.version ? 'v' + t.version : '');
   if (!t.flight) {
     showNotice('No vessel in flight (' + t.scene.toLowerCase() + ')', true);
-    setText($('#vesselName'), 'Kneeboard');
+    setText($('#vesselName'), 'KerK - Kerbal Kneeboard');
     setText($('#met'), F.DASH);
     setText($('#ut'), t.game ? F.date(t.ut) : F.DASH);
     $('#warpBox').hidden = !(t.game && t.warp > 1.01);
@@ -1997,7 +2008,7 @@ function render(t) {
   showNotice('');
   bodiesBar.update(t);
   vesselSwitcher.update(t);
-  setText($('#vesselName'), t.vessel ? t.vessel.name : 'Kneeboard');
+  setText($('#vesselName'), t.vessel ? t.vessel.name : 'KerK - Kerbal Kneeboard');
   setText($('#met'), t.vessel ? F.time(Math.floor(t.vessel.met)) : F.DASH);
   setText($('#ut'), F.date(t.ut));
   $('#warpBox').hidden = !(t.warp > 1.01);

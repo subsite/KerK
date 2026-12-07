@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kneeboard</title>
+  <title>KerK - Kerbal Kneeboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <span id="conn" class="dot off" title="Disconnected"></span>
-    <h1 id="vesselName">Kneeboard</h1>
+    <h1 id="vesselName">KerK - Kerbal Kneeboard</h1>
     <span class="head-item"><label>MET</label> <b id="met">–</b></span>
     <span class="head-item"><label>UT</label> <b id="ut">–</b></span>
     <span class="head-item" id="warpBox" hidden><label>Warp</label> <b id="warp"></b>
@@ -21,6 +21,21 @@
     <details id="panelMenu">
       <summary>Panels</summary>
       <div id="panelToggles"></div>
+    </details>
+    <details id="aboutMenu">
+      <summary>About</summary>
+      <div id="about">
+        <b>Kerbal Kneeboard</b> <span class="muted">(KerK)</span> <span id="version"></span>
+        <p>Flight data, MechJeb control and a delta-v planner for Kerbal Space
+          Program, in a browser beside the game.</p>
+        <p>Author: Fredrik Welander</p>
+        <p><a href="https://github.com/subsite/KerbalKneeboard" target="_blank"
+          rel="noopener">github.com/subsite/KerbalKneeboard</a></p>
+        <p class="muted">Free software under the GNU General Public License,
+          version 3 or later; no warranty. Needs MechJeb 2. The delta-v numbers
+          are those of the community delta-v map (design by swashlebucky,
+          CC BY-NC-SA 4.0).</p>
+      </div>
     </details>
   </header>
 

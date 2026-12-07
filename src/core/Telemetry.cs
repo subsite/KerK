@@ -17,6 +17,7 @@ namespace KerK
                 { "scene", HighLogic.LoadedScene.ToString() },
                 { "kerbinTime", GameSettings.KERBIN_TIME },
                 { "build", Core.BuildTime },
+                { "version", Release.Version },
             };
 
             Vessel v = HighLogic.LoadedSceneIsFlight && FlightGlobals.ready

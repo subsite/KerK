@@ -1,0 +1,69 @@
+# Builds the mod on every push, and publishes a release for a tag like v0.1.0.
+#
+# The game's own DLLs are not in this repository. The build compiles against the
+# community's stripped reference copies (KSPModdingLibs/KSPLibs: type and method
+# information only) and against MechJeb as CKAN installs it.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KSP_ROOT: /tmp/ksp
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check that the tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          if [ "v$(tr -d '[:space:]' < VERSION)" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION ($(cat VERSION))" >&2
+            exit 1
+          fi
+
+      - name: Install the Mono compiler
+        run: sudo apt-get update && sudo apt-get install -y mono-devel zip unzip
+
+      - name: Set up CKAN
+        uses: KSPModdingLibs/KSPBuildTools/.github/actions/setup-ckan@1.1.1
+
+      - name: Install MechJeb
+        uses: KSPModdingLibs/KSPBuildTools/.github/actions/install-dependencies@1.1.1
+        with:
+          dependency-identifiers: MechJeb2-dev
+
+      - name: Download the KSP reference DLLs
+        run: |
+          wget --quiet -O /tmp/ksp-libs.zip \
+            https://github.com/KSPModdingLibs/KSPLibs/raw/main/KSP-1.12.5.zip
+          unzip -q -o /tmp/ksp-libs.zip -d "$KSP_ROOT"
+
+      - name: Build and package
+        run: |
+          bcl="$(find /usr/lib/mono -maxdepth 1 -name '4.7*-api' -type d | sort -rV | head -1)"
+          export KSP_MANAGED="$KSP_ROOT/KSP_x64_Data/Managed"
+          export KSP_BCL="${bcl:-/usr/lib/mono/4.5}"
+          export MECHJEB_PLUGINS="$KSP_ROOT/GameData/MechJeb2/Plugins"
+          ./build.sh package
+
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: KerK
+          path: dist/
+
+      - name: Publish the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/KerK-*.zip dist/KerK.version \
+            --title "KerK $GITHUB_REF_NAME" --generate-notes

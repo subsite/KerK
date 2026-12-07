@@ -45,9 +45,12 @@ h1 { margin: 0; font-size: 17px; font-weight: 600; }
 .dot.on { background: var(--good); }
 .dot.off { background: var(--bad); }
 
-#panelMenu { position: relative; }
-#panelMenu summary { cursor: pointer; color: var(--muted); }
-#panelToggles {
+#panelMenu, #aboutMenu { position: relative; }
+#panelMenu summary, #aboutMenu summary { cursor: pointer; color: var(--muted); }
+#aboutMenu #about { display: block; width: 300px; font-size: 13px; }
+#about p { margin: 6px 0 0; }
+#about a { color: var(--accent); }
+#panelToggles, #about {
   position: absolute;
   right: 0;
   top: 26px;
