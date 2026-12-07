@@ -202,53 +202,99 @@ namespace KerK
         };
 
         /// <summary>
-        /// The toolbar picture, drawn here so that the mod ships no image file: a
-        /// kneeboard, which is a clipboard, with the name KerK written on it.
+        /// The toolbar picture, drawn here so that the mod ships no image file: the
+        /// name KerK with an orbit passing behind it and a craft on the orbit.
         /// </summary>
         static Texture2D DrawIcon()
         {
-            var clear = new Color(0f, 0f, 0f, 0f);
-            var board = new Color(0.87f, 0.90f, 0.93f, 1f);
-            var edge = new Color(0.08f, 0.10f, 0.13f, 1f);
-            var clip = new Color(0.44f, 0.49f, 0.55f, 1f);
-            var ink = new Color(0.07f, 0.09f, 0.11f, 1f);
-            var accent = new Color(0.12f, 0.50f, 0.84f, 1f);
+            const float rx = 16.5f, ry = 11f, width = 1.8f, craft = 2.6f;
+            const float tilt = 24f * Mathf.Deg2Rad, craftAt = 42f * Mathf.Deg2Rad;
+            const int textY = 13;
+            var ring = new Color(0.49f, 0.75f, 1f, 1f);
+            var halo = new Color(0.07f, 0.09f, 0.11f, 0.9f);
+            var dot = new Color(1f, 0.62f, 0.24f, 1f);
+            float cos = Mathf.Cos(tilt), sin = Mathf.Sin(tilt);
 
-            var pixels = new Color[IconSize * IconSize];
-            for (int i = 0; i < pixels.Length; i++) pixels[i] = clear;
             // Rows count from the bottom of the picture.
-            Fill(pixels, 2, 1, 35, 32, edge);
-            Fill(pixels, 3, 2, 34, 31, board);
-            Fill(pixels, 12, 29, 25, 36, edge);
-            Fill(pixels, 13, 30, 24, 35, clip);
-            // K e r K: 7 + 6 + 5 + 7 pixels wide with one between, 28 in all.
-            Glyph(pixels, 5, 11, GlyphK, ink);
-            Glyph(pixels, 13, 11, GlyphE, ink);
-            Glyph(pixels, 20, 11, GlyphR, ink);
-            Glyph(pixels, 26, 11, GlyphK, ink);
-            Fill(pixels, 5, 6, 24, 7, accent);
+            var pixels = new Color[IconSize * IconSize];
+            for (int y = 0; y < IconSize; y++)
+            {
+                for (int x = 0; x < IconSize; x++)
+                {
+                    float a = Coverage(x, y, (dx, dy) =>
+                    {
+                        float u = dx * cos + dy * sin, w = -dx * sin + dy * cos;
+                        return Sq(u / (rx + width / 2)) + Sq(w / (ry + width / 2)) <= 1 &&
+                               Sq(u / (rx - width / 2)) + Sq(w / (ry - width / 2)) >= 1;
+                    });
+                    pixels[y * IconSize + x] = new Color(ring.r, ring.g, ring.b, a);
+                }
+            }
+
+            // K e r K: 7 + 6 + 5 + 7 pixels wide with one between, 28 in all. The
+            // dark rim keeps the letters clear of the orbit and of the toolbar.
+            var text = new bool[IconSize * IconSize];
+            Glyph(text, 5, textY, GlyphK);
+            Glyph(text, 13, textY, GlyphE);
+            Glyph(text, 20, textY, GlyphR);
+            Glyph(text, 26, textY, GlyphK);
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (!text[i]) continue;
+                int x = i % IconSize, y = i / IconSize;
+                for (int oy = -1; oy <= 1; oy++)
+                    for (int ox = -1; ox <= 1; ox++)
+                        if (x + ox >= 0 && x + ox < IconSize && y + oy >= 0 && y + oy < IconSize)
+                            pixels[(y + oy) * IconSize + x + ox] = halo;
+            }
+            for (int i = 0; i < text.Length; i++)
+                if (text[i]) pixels[i] = Color.white;
+
+            float cx = rx * Mathf.Cos(craftAt) * cos - ry * Mathf.Sin(craftAt) * sin;
+            float cy = rx * Mathf.Cos(craftAt) * sin + ry * Mathf.Sin(craftAt) * cos;
+            for (int y = 0; y < IconSize; y++)
+            {
+                for (int x = 0; x < IconSize; x++)
+                {
+                    float a = Coverage(x, y, (dx, dy) => Sq(dx - cx) + Sq(dy - cy) <= craft * craft);
+                    if (a <= 0) continue;
+                    Color old = pixels[y * IconSize + x];
+                    pixels[y * IconSize + x] = new Color(
+                        dot.r * a + old.r * (1 - a), dot.g * a + old.g * (1 - a),
+                        dot.b * a + old.b * (1 - a), Mathf.Max(a, old.a));
+                }
+            }
 
             var tex = new Texture2D(IconSize, IconSize, TextureFormat.ARGB32, false);
-            tex.filterMode = FilterMode.Point;
             tex.SetPixels(pixels);
             tex.Apply();
             return tex;
         }
 
-        /// <summary>Draws a letter with its bottom left corner at x, y.</summary>
-        static void Glyph(Color[] pixels, int x, int y, string[] rows, Color color)
+        static float Sq(float v) { return v * v; }
+
+        /// <summary>
+        /// How much of a pixel a shape covers, for smooth edges: the share of 16
+        /// points in it that are inside. The shape is asked about points measured
+        /// from the middle of the picture.
+        /// </summary>
+        static float Coverage(int x, int y, Func<float, float, bool> inside)
+        {
+            int hits = 0;
+            for (int i = 0; i < 4; i++)
+                for (int j = 0; j < 4; j++)
+                    if (inside(x + (i + 0.5f) / 4 - IconSize / 2f, y + (j + 0.5f) / 4 - IconSize / 2f))
+                        hits++;
+            return hits / 16f;
+        }
+
+        /// <summary>Marks a letter's pixels, its bottom left corner at x, y.</summary>
+        static void Glyph(bool[] text, int x, int y, string[] rows)
         {
             for (int r = 0; r < rows.Length; r++)
                 for (int c = 0; c < rows[r].Length; c++)
                     if (rows[r][c] == 'X')
-                        pixels[(y + rows.Length - 1 - r) * IconSize + x + c] = color;
-        }
-
-        static void Fill(Color[] pixels, int x0, int y0, int x1, int y1, Color color)
-        {
-            for (int y = y0; y <= y1; y++)
-                for (int x = x0; x <= x1; x++)
-                    pixels[y * IconSize + x] = color;
+                        text[(y + rows.Length - 1 - r) * IconSize + x + c] = true;
         }
     }
 }
