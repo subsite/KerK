@@ -23,6 +23,11 @@ namespace KerK
                 case "node.remove": GetNode(a).RemoveSelf(); return null;
                 case "node.clear": return NodeClear();
                 case "node.pauseBefore": return PauseBeforeNode(a);
+                case "plan.operations": return Planner.Describe();
+                case "plan.make": return PlanNative(a, client);
+                case "exec.start": return ExecuteNodes(a.Bool("all"), client);
+                case "exec.abort": return ExecAbort(client);
+                case "exec.autowarp": return ExecAutowarp(a, client);
                 case "target.list": return TargetList();
                 case "target.set": return TargetSet(a);
                 case "target.clear": FlightGlobals.fetch.SetVesselTarget(null, true); return null;
@@ -155,6 +160,64 @@ namespace KerK
             for (int i = solver.maneuverNodes.Count - 1; i >= 0; i--)
                 solver.maneuverNodes[i].RemoveSelf();
             return null;
+        }
+
+        // ------------------------------------------------------- planning and burning
+
+        // Burns are flown by MechJeb when the vessel has it, and by KerK's own
+        // simple executor otherwise. The panel does not need to know which.
+
+        static Args MechJebArgs(string key, object value)
+        {
+            return new Args(new Obj { { key, value } });
+        }
+
+        static object ExecuteNodes(bool all, WsClient client)
+        {
+            Vessel v = ActiveVessel();
+            if (MechJebLink.AvailableFor(v))
+                return MechJebLink.Execute("mj.execute", MechJebArgs("all", all), v, client);
+            Executor.Start(v, all);
+            return null;
+        }
+
+        static object ExecAbort(WsClient client)
+        {
+            Executor.Abort();
+            Vessel v = ActiveVessel();
+            if (MechJebLink.AvailableFor(v)) MechJebLink.Execute("mj.abort", MechJebArgs("all", false), v, client);
+            return null;
+        }
+
+        static object ExecAutowarp(Args a, WsClient client)
+        {
+            Executor.Autowarp = a.Bool("on");
+            Vessel v = ActiveVessel();
+            if (MechJebLink.AvailableFor(v))
+                MechJebLink.Execute("mj.autowarp", MechJebArgs("on", Executor.Autowarp), v, client);
+            return null;
+        }
+
+        static object PlanNative(Args a, WsClient client)
+        {
+            var result = (Obj)Planner.Plan(ActiveVessel(), a);
+            if (a.Bool("execute")) ExecuteNodes((int)result["nodes"] > 1, client);
+            return result;
+        }
+
+        /// <summary>Telemetry: who flies the burns, and what it is doing.</summary>
+        public static object ExecStatus(Vessel v)
+        {
+            if (!MechJebLink.AvailableFor(v)) return Executor.Status();
+            var mj = (Obj)MechJebLink.Status(v);
+            return new Obj
+            {
+                { "by", "MechJeb" },
+                { "executing", mj["executing"] },
+                { "state", mj["state"] },
+                { "autowarp", mj["autowarp"] },
+                { "message", null },
+            };
         }
 
         // -------------------------------------------------------------------- target
@@ -319,6 +382,7 @@ namespace KerK
         {
             PauseTick();
             FocusTick();
+            Executor.Tick();
         }
 
         // ------------------------------------------------------ pause before node

@@ -127,10 +127,11 @@ const store = {
 
 /** What node execution can do right now, for enabling its buttons. */
 function executionState(t) {
-  const mj = (t && t.flight && t.mj) || {};
-  const executing = !!mj.executing;
+  // Burns are flown by MechJeb when the vessel has it, by KerK itself otherwise.
+  const exec = (t && t.flight && t.exec) || null;
+  const executing = !!(exec && exec.executing);
   const nodes = (t && t.flight && t.nodes) ? t.nodes.length : 0;
-  return { executing, nodes, canExecute: !!mj.available && !executing && nodes > 0 };
+  return { executing, nodes, canExecute: !!exec && !executing && nodes > 0 };
 }
 
 // Other mods that panels lean on, explained behind the "?" in their title bar.
@@ -635,20 +636,38 @@ const plannerPanel = (() => {
 
   let message, form, opSelect, paramBox, timeBox, appendBox, execState, autowarpBox;
   let executeOne, executeAll, abort;
-  let ops = null;        // operation descriptions from MechJeb
+  // Operation descriptions: KerK's own, and MechJeb's when the vessel has it.
+  // Both describe themselves the same way; 'source' says who makes the nodes.
+  let ops = [];
+  let nativeOps = null;
+  let mjOps = null;
+  let shownWithMj = null; // whether the list on screen includes MechJeb's
   let loading = false;
+  let retryAt = 0;
   let current = null;    // { op, inputs: Map(key -> input), timeSelect, lead, altitude }
 
-  async function load() {
-    if (ops || loading) return;
+  async function fetchOps(cmd, source) {
+    const list = await send(cmd);
+    return list.map((o) => ({ ...o, source, value: source + ':' + o.id }));
+  }
+
+  async function load(withMj) {
+    if (loading || shownWithMj === withMj || Date.now() < retryAt) return;
     loading = true;
     try {
-      ops = await send('mj.operations');
-      opSelect.replaceChildren(...ops.map((o) => el('option', { value: o.id }, o.name)));
-      const saved = store.get('plannerOp', '');
-      if (ops.some((o) => o.id === saved)) opSelect.value = saved;
-      showOperation();
+      if (!nativeOps) nativeOps = await fetchOps('plan.operations', 'native');
+      if (withMj && !mjOps) mjOps = await fetchOps('mj.operations', 'mj');
+      ops = nativeOps.concat(withMj ? mjOps : []);
+      const group = (label, list) => el('optgroup', { label },
+        ...list.map((o) => el('option', { value: o.value }, o.name)));
+      const chosen = opSelect.value || store.get('plannerOp', '');
+      opSelect.replaceChildren(group('KerK', nativeOps),
+        ...(withMj ? [group('MechJeb', mjOps)] : []));
+      if (ops.some((o) => o.value === chosen)) opSelect.value = chosen;
+      shownWithMj = withMj;
+      showOperation(false);
     } catch (e) {
+      retryAt = Date.now() + 5000;
       toast(e.message);
     } finally {
       loading = false;
@@ -661,10 +680,12 @@ const plannerPanel = (() => {
       el('span', { class: 'unit' }, unit || ''));
   }
 
-  function showOperation() {
-    const op = ops.find((o) => o.id === opSelect.value);
+  /** Shows the chosen operation's fields; 'remember' keeps the choice for next time. */
+  function showOperation(remember = true) {
+    const op = ops.find((o) => o.value === opSelect.value);
     if (!op) return;
-    store.set('plannerOp', op.id);
+    if (current && current.op === op) return; // the list was rebuilt around it
+    if (remember) store.set('plannerOp', op.value);
     current = { op, inputs: new Map() };
 
     paramBox.replaceChildren();
@@ -730,7 +751,7 @@ const plannerPanel = (() => {
       current.op.time.leadTime = time.leadTime;
       current.op.time.altitude = time.altitude;
     }
-    send('mj.plan', {
+    send(current.op.source === 'mj' ? 'mj.plan' : 'plan.make', {
       op: current.op.id, params, time, append: appendBox.checked, execute,
     }).then((r) => { if (r && r.warning) toast(r.warning); }, (e) => toast(e.message));
   }
@@ -739,20 +760,21 @@ const plannerPanel = (() => {
     id: 'planner', title: 'Maneuver Planner',
     needs: {
       mod: MECHJEB,
-      text: 'Optional. MechJeb works out the maneuvers (the same operations as its ' +
-        'own Maneuver Planner window) and flies the burn when a node is executed. ' +
-        'The vessel needs a MechJeb part, or MechJeb on every command pod as the ' +
-        'MechJeb for All mod gives. Without MechJeb this panel stays off.',
+      text: 'Optional. KerK plans the common maneuvers itself and flies simple ' +
+        'burns: the stock SAS holds the direction, and it does not stage. When ' +
+        'the vessel has MechJeb (a MechJeb part, or MechJeb on every command pod ' +
+        'as the MechJeb for All mod gives), the operations of its Maneuver ' +
+        'Planner are added to the list and MechJeb flies the burns.',
     },
     build(body) {
       message = el('p', { class: 'muted' });
-      opSelect = el('select', { onchange: showOperation });
+      opSelect = el('select', { onchange: () => showOperation() });
       paramBox = el('div');
       timeBox = el('div');
       appendBox = el('input', { type: 'checkbox' });
       autowarpBox = el('input', {
         type: 'checkbox',
-        onchange: () => run('mj.autowarp', { on: autowarpBox.checked }),
+        onchange: () => run('exec.autowarp', { on: autowarpBox.checked }),
       });
       execState = el('span', { class: 'muted' });
       form = el('div', {},
@@ -765,11 +787,11 @@ const plannerPanel = (() => {
           el('button', { onclick: () => plan(true) }, 'Create and execute')),
         el('h3', {}, 'Node execution'),
         el('div', { class: 'row' },
-          executeOne = el('button', { onclick: () => run('mj.execute', { all: false }) },
+          executeOne = el('button', { onclick: () => run('exec.start', { all: false }) },
             'Execute next node'),
-          executeAll = el('button', { onclick: () => run('mj.execute', { all: true }) },
+          executeAll = el('button', { onclick: () => run('exec.start', { all: true }) },
             'Execute all'),
-          abort = el('button', { class: 'danger', onclick: () => run('mj.abort') }, 'Abort')),
+          abort = el('button', { class: 'danger', onclick: () => run('exec.abort') }, 'Abort')),
         el('div', { class: 'row' },
           el('label', { class: 'check' }, autowarpBox, ' Auto-warp'), execState));
       body.append(message, form);
@@ -779,18 +801,23 @@ const plannerPanel = (() => {
       executeOne.disabled = !state.canExecute;
       executeAll.disabled = !state.canExecute || state.nodes < 2;
       abort.disabled = !state.executing;
-      const mj = t.mj;
-      const available = !!(mj && mj.available);
+      const exec = t.exec;
+      const available = !!(t.flight && exec);
       message.hidden = available;
       form.hidden = !available;
       if (!available) {
-        setText(message, (mj && mj.reason) || 'MechJeb is not available');
+        setText(message, 'Maneuvers can be planned when a vessel is flown');
         return;
       }
-      load();
-      if (document.activeElement !== autowarpBox) autowarpBox.checked = !!mj.autowarp;
-      const states = { WARPALIGN: 'aligning / warping', LEAD: 'waiting for burn', BURN: 'burning' };
-      setText(execState, mj.executing ? 'Executing: ' + (states[mj.state] || mj.state) : 'Idle');
+      load(!!(t.mj && t.mj.available));
+      if (document.activeElement !== autowarpBox) autowarpBox.checked = !!exec.autowarp;
+      const states = {
+        ALIGN: 'turning to the node', WARP: 'warping to the burn',
+        WARPALIGN: 'aligning / warping', LEAD: 'waiting for burn', BURN: 'burning',
+      };
+      setText(execState, (exec.executing
+        ? 'Executing: ' + (states[exec.state] || exec.state)
+        : exec.message || 'Idle') + ' · flown by ' + exec.by);
     },
   };
 })();
@@ -1113,10 +1140,10 @@ const bodiesBar = (() => {
     vesselGroup = el('span', { class: 'group vessel-group', hidden: true },
       el('span', { class: 'cell' }, vesselButton, el('span', { class: 'slot' })));
     executeButton = el('button', {
-      class: 'action', onclick: () => run('mj.execute', { all: false }),
+      class: 'action', onclick: () => run('exec.start', { all: false }),
     }, 'Execute next node');
     abortButton = el('button', {
-      class: 'action danger', onclick: () => run('mj.abort'),
+      class: 'action danger', onclick: () => run('exec.abort'),
     }, 'Abort node execution');
     pauseButton = el('input', { type: 'checkbox' });
     pauseButton.addEventListener('change', () => {
