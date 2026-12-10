@@ -427,6 +427,8 @@ namespace KerK
         /// <summary>The star(s) with planets and moons nested, each level by orbit size.</summary>
         static object BodyList()
         {
+            // Asked for as soon as a panel connects, which can be while the game loads.
+            if (FlightGlobals.fetch == null) throw new CommandException("The game is still loading");
             var roots = new List<object>();
             foreach (CelestialBody b in FlightGlobals.Bodies)
                 if (b.referenceBody == null || b.referenceBody == b) roots.Add(BodyNode(b));
