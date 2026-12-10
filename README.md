@@ -1,12 +1,12 @@
 # KerK - Kerbal Kneeboard
 
 Kerbal Kneeboard (KerK for short) is a mod for Kerbal Space Program 1 that puts
-flight data, MechJeb control and a delta-v planner in a web browser beside the
+flight data, maneuver planning and a delta-v planner in a web browser beside the
 game: on a second screen, a tablet or another computer.
 
 - Live telemetry: vessel, orbit, maneuver nodes, alarms and contracts.
-- With MechJeb installed, MechJeb from the browser: plan maneuvers, execute
-  nodes, set warp.
+- Maneuvers from the browser: plan the common ones, edit nodes, and let KerK
+  fly the burn.
 - A bar of the star system with the delta-v from where you are to every body.
 
 ## Requirements
@@ -16,8 +16,9 @@ game: on a second screen, a tablet or another computer.
 Optional:
 
 - [MechJeb 2](https://github.com/MuMech/MechJeb2), version 2.15 (the dev release)
-  or later, for the maneuver planner, node execution and the MechJeb readouts.
-  Everything else works without it.
+  or later. KerK does not need it. On a vessel that has it, the operations of
+  MechJeb's Maneuver Planner are added to KerK's own, MechJeb flies the burns
+  (with staging), and its readouts can be shown.
 - [Kerbal Alarm Clock](https://github.com/linuxgurugamer/KerbalAlarmClock): its
   alarms are shown next to those of the game's own alarm clock.
 
@@ -37,7 +38,8 @@ on a network you trust.
 
 ## Build
 
-The build needs Mono's C# compiler (`mcs`), the game, and MechJeb's DLLs:
+The build needs Mono's C# compiler (`mcs`), the game, and MechJeb's DLLs (only
+to compile the optional part that talks to MechJeb):
 
 ```sh
 cp "<KSP>/GameData/MechJeb2/Plugins/"*.dll references/
