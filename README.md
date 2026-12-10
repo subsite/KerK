@@ -5,19 +5,26 @@ flight data, MechJeb control and a delta-v planner in a web browser beside the
 game: on a second screen, a tablet or another computer.
 
 - Live telemetry: vessel, orbit, maneuver nodes, alarms and contracts.
-- MechJeb from the browser: plan maneuvers, execute nodes, set warp.
+- With MechJeb installed, MechJeb from the browser: plan maneuvers, execute
+  nodes, set warp.
 - A bar of the star system with the delta-v from where you are to every body.
 
 ## Requirements
 
 - Kerbal Space Program 1.12
+
+Optional:
+
 - [MechJeb 2](https://github.com/MuMech/MechJeb2), version 2.15 (the dev release)
-  or later
+  or later, for the maneuver planner, node execution and the MechJeb readouts.
+  Everything else works without it.
+- [Kerbal Alarm Clock](https://github.com/linuxgurugamer/KerbalAlarmClock): its
+  alarms are shown next to those of the game's own alarm clock.
 
 ## Install
 
 1. Download `KerK-<version>.zip` from the
-   [releases](https://github.com/subsite/KerbalKneeboard/releases).
+   [releases](https://github.com/subsite/KerK/releases).
 2. Copy the `KerK` folder inside its `GameData` into the game's `GameData`.
 3. Start the game and open <http://127.0.0.1:8090/> in a browser. The KerK
    button in the game's toolbar shows the address, and opens or copies it.
