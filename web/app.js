@@ -1740,9 +1740,35 @@ function groupOf(panelId) {
   return PANEL_GROUPS.find((g) => g.panels.includes(panelId)) || PANEL_GROUPS[0];
 }
 
-const hidden = new Set(store.get('hidden', []));
-const collapsed = new Set(store.get('collapsed', []));
+// The arrangement (which panels are shown, which are collapsed and where they
+// sit) is remembered separately for each situation in the game, and follows the
+// game from one to the other.
+const SITUATIONS = {
+  flight: 'Flight', center: 'Space center', tracking: 'Tracking station', editor: 'Editor',
+};
+function situationOf(t) {
+  if (t.flight) return 'flight';
+  if (t.scene === 'TRACKSTATION') return 'tracking';
+  if (t.scene === 'EDITOR') return 'editor';
+  return 'center';
+}
+let situation = store.get('situation', 'flight');
+if (!SITUATIONS[situation]) situation = 'flight';
+
+// A situation that has nothing saved yet starts from the arrangement that was
+// saved before there were situations.
+function layoutGet(key, def) {
+  const own = store.get(key + '@' + situation, null);
+  return own != null ? own : store.get(key, def);
+}
+function layoutSet(key, value) {
+  store.set(key + '@' + situation, value);
+}
+
+const hidden = new Set(layoutGet('hidden', []));
+const collapsed = new Set(layoutGet('collapsed', []));
 const sections = new Map();
+const panelStateAppliers = []; // set each panel's shown/collapsed state on screen
 
 // Panels sit in columns and can be dragged by their title bar to any position in
 // any column. The arrangement is remembered separately for each column count, so
@@ -1759,16 +1785,18 @@ function currentLayout() {
     (col) => [...col.children].map((section) => section.dataset.panel));
 }
 
-function arrangeColumns() {
+function arrangeColumns(force) {
   const n = columnsWanted();
-  if (n === columnCount) return;
+  if (n === columnCount && force !== true) return;
   const main = $('#panels');
   // Without a saved layout for this width, keep the current reading order.
   const previous = columnCount ? currentLayout() : [PANELS.map((p) => p.id)];
   columnCount = n;
 
-  let layout = store.get('layout.' + n, null);
-  if (!Array.isArray(layout) || layout.length !== n) {
+  let layout = layoutGet('layout.' + n, null);
+  if ((!Array.isArray(layout) || layout.length !== n) && previous.length === n) {
+    layout = previous; // nothing saved for this situation: leave the panels where they are
+  } else if (!Array.isArray(layout) || layout.length !== n) {
     layout = Array.from({ length: n }, () => []);
     const longest = Math.max(...previous.map((col) => col.length));
     let k = 0;
@@ -1849,11 +1877,30 @@ function enableDrag(section, handle) {
     if (dragging) {
       section.classList.remove('dragging');
       document.body.classList.remove('drag-active');
-      store.set('layout.' + columnCount, currentLayout());
+      layoutSet('layout.' + columnCount, currentLayout());
     }
     start = null;
     dragging = false;
   }
+}
+
+function showSituation() {
+  const label = $('#layoutSituation');
+  if (label) setText(label, 'Layout for: ' + SITUATIONS[situation]);
+}
+
+/** Switches to the arrangement saved for another situation. */
+function setSituation(next) {
+  if (next === situation || document.body.classList.contains('drag-active')) return;
+  situation = next;
+  store.set('situation', situation);
+  hidden.clear();
+  for (const id of layoutGet('hidden', [])) hidden.add(id);
+  collapsed.clear();
+  for (const id of layoutGet('collapsed', [])) collapsed.add(id);
+  for (const apply of panelStateAppliers) apply();
+  arrangeColumns(true);
+  showSituation();
 }
 
 const needsStatus = []; // [mod, element showing whether it was found]
@@ -1913,7 +1960,7 @@ function buildLayout() {
       const on = !section.classList.contains('collapsed');
       setFolded(on);
       if (on) collapsed.add(p.id); else collapsed.delete(p.id);
-      store.set('collapsed', [...collapsed]);
+      layoutSet('collapsed', [...collapsed]);
     });
     fold.addEventListener('pointerdown', (ev) => ev.stopPropagation());
     handle.append(fold);
@@ -1927,18 +1974,25 @@ function buildLayout() {
     box.addEventListener('change', () => {
       if (box.checked) hidden.delete(p.id); else hidden.add(p.id);
       section.hidden = !box.checked;
-      store.set('hidden', [...hidden]);
+      layoutSet('hidden', [...hidden]);
       if (last) render(last);
     });
     toggleLabels.set(p.id, el('label', {}, box, ' ' + p.title));
+    panelStateAppliers.push(() => {
+      setFolded(collapsed.has(p.id));
+      section.hidden = hidden.has(p.id);
+      box.checked = !hidden.has(p.id);
+    });
   }
+  toggles.append(el('div', { class: 'muted', id: 'layoutSituation' }));
+  showSituation();
   // The menu lists the panels by group, each under its tinted heading.
   for (const g of PANEL_GROUPS) {
     toggles.append(el('div', { class: 'group-title group-' + g.id }, g.title));
     for (const id of g.panels) if (toggleLabels.has(id)) toggles.append(toggleLabels.get(id));
   }
   arrangeColumns();
-  window.addEventListener('resize', arrangeColumns);
+  window.addEventListener('resize', () => arrangeColumns());
   $('#warpCancel').addEventListener('click', () => run('warp.cancel'));
 }
 
@@ -1947,6 +2001,7 @@ function render(t) {
   showNeeds(t);
   setText($('#build'), t.build ? t.build.slice(11) : F.DASH);
   setText($('#version'), t.version ? 'v' + t.version : '');
+  if (t.game) setSituation(situationOf(t));
   if (!t.flight) {
     showNotice('No vessel in flight (' + t.scene.toLowerCase() + ')', true);
     setText($('#vesselName'), 'KerK - Kerbal Kneeboard');
