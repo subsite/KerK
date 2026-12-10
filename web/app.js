@@ -1275,12 +1275,16 @@ const bodiesBar = (() => {
   const cached = store.get('bodies', null);
   if (cached) useList(cached);
   $('#bodies').hidden = !cached;
-  connectHooks.push(() => {
+  // The game has no bodies yet while it loads, so a refused request is tried again.
+  let listRetry = null;
+  const loadList = () => {
+    clearTimeout(listRetry);
     send('body.list').then((stars) => {
       useList(stars);
       $('#bodies').hidden = false;
-    }).catch(() => {});
-  });
+    }).catch(() => { listRetry = setTimeout(loadList, 5000); });
+  };
+  connectHooks.push(loadList);
 
   return {
     /** Called with every telemetry message, and with null when the game is gone. */
