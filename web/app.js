@@ -635,7 +635,7 @@ const plannerPanel = (() => {
   const NEEDS_ALTITUDE = 'ALTITUDE';
 
   let message, form, opSelect, paramBox, timeBox, appendBox, execState, autowarpBox;
-  let executeOne, executeAll, abort;
+  let executeOne, executeAll, abort, execWarning;
   // Operation descriptions: KerK's own, and MechJeb's when the vessel has it.
   // Both describe themselves the same way; 'source' says who makes the nodes.
   let ops = [];
@@ -774,7 +774,15 @@ const plannerPanel = (() => {
       appendBox = el('input', { type: 'checkbox' });
       autowarpBox = el('input', {
         type: 'checkbox',
-        onchange: () => run('exec.autowarp', { on: autowarpBox.checked }),
+        onchange: () => {
+          store.set('autowarp', autowarpBox.checked);
+          run('exec.autowarp', { on: autowarpBox.checked });
+        },
+      });
+      // The game forgets the choice when it restarts; the panel reminds it.
+      connectHooks.push(() => {
+        const saved = store.get('autowarp', null);
+        if (saved != null) send('exec.autowarp', { on: !!saved }).catch(() => {});
       });
       execState = el('span', { class: 'muted' });
       form = el('div', {},
@@ -793,7 +801,8 @@ const plannerPanel = (() => {
             'Execute all'),
           abort = el('button', { class: 'danger', onclick: () => run('exec.abort') }, 'Abort')),
         el('div', { class: 'row' },
-          el('label', { class: 'check' }, autowarpBox, ' Auto-warp'), execState));
+          el('label', { class: 'check' }, autowarpBox, ' Auto-warp'), execState),
+        execWarning = el('p', { class: 'exec-warning', hidden: true }));
       body.append(message, form);
     },
     update(t) {
@@ -818,6 +827,8 @@ const plannerPanel = (() => {
       setText(execState, (exec.executing
         ? 'Executing: ' + (states[exec.state] || exec.state)
         : exec.message || 'Idle') + ' · flown by ' + exec.by);
+      setText(execWarning, exec.warning || '');
+      execWarning.hidden = !exec.warning;
     },
   };
 })();
@@ -1996,12 +2007,18 @@ function buildLayout() {
   $('#warpCancel').addEventListener('click', () => run('warp.cancel'));
 }
 
+let lastExecWarning = null;
+
 function render(t) {
   F.setKerbinTime(t.kerbinTime);
   showNeeds(t);
   setText($('#build'), t.build ? t.build.slice(11) : F.DASH);
   setText($('#version'), t.version ? 'v' + t.version : '');
   if (t.game) setSituation(situationOf(t));
+  // Also shown as a message, as the planner panel may be hidden.
+  const execWarning = (t.flight && t.exec && t.exec.warning) || null;
+  if (execWarning && !lastExecWarning) toast(execWarning);
+  lastExecWarning = execWarning;
   if (!t.flight) {
     showNotice('No vessel in flight (' + t.scene.toLowerCase() + ')', true);
     setText($('#vesselName'), 'KerK - Kerbal Kneeboard');

@@ -22,7 +22,8 @@ namespace KerK
         const double StandardGravity = 9.80665;
         const VesselAutopilot.AutopilotMode Maneuver = VesselAutopilot.AutopilotMode.Maneuver;
 
-        public static bool Autowarp;
+        /// <summary>Warp to just before the burn once the vessel points the right way.</summary>
+        public static bool Autowarp = true;
 
         static State state = State.Idle;
         static Guid vesselId;
@@ -31,6 +32,13 @@ namespace KerK
         static Vector3d burnDirection;
         static double leastLeft;
         static string message;
+
+        // Watching whether the vessel really turns towards the burn direction.
+        const double StuckSeconds = 20;   // this long without getting closer
+        const double ProgressDegrees = 2; // counts as getting closer
+        static string warning;
+        static double turnSince = -1;
+        static double turnBest;
 
         public static bool Executing
         {
@@ -46,6 +54,7 @@ namespace KerK
                 { "state", state.ToString().ToUpperInvariant() },
                 { "autowarp", Autowarp },
                 { "message", message },
+                { "warning", Executing ? warning : null },
             };
         }
 
@@ -63,7 +72,39 @@ namespace KerK
             allNodes = all;
             warpAsked = false;
             message = null;
+            Turned();
             state = State.Align;
+        }
+
+        /// <summary>The vessel points the right way: nothing to warn about.</summary>
+        static void Turned()
+        {
+            warning = null;
+            turnSince = -1;
+        }
+
+        /// <summary>
+        /// Called while waiting for the vessel to turn. A vessel with nothing to
+        /// turn it (no reaction wheel, RCS off, engines not running) never gets
+        /// there, and the panel should say so instead of just waiting.
+        /// </summary>
+        static void Turning(Vessel v, double offCourse, double now)
+        {
+            HoldManeuver(v);
+            if (turnSince < 0 || offCourse < turnBest - ProgressDegrees)
+            {
+                turnSince = now;
+                turnBest = offCourse;
+                warning = null;
+            }
+            else if (now - turnSince > StuckSeconds)
+            {
+                bool first = warning == null;
+                warning = "The vessel is not turning to the node (" + offCourse.ToString("F0") +
+                          "° off). It may have no working reaction wheel or RCS: turn it by " +
+                          "hand, or abort.";
+                if (first) OnScreen(warning);
+            }
         }
 
         public static void Abort()
@@ -78,6 +119,16 @@ namespace KerK
             message = why;
             if (cutThrottle) Throttle(0);
             if (cancelWarp) EndWarp();
+            // A stop the player did not ask for is also said in the game.
+            if (why != "Done" && why != "Aborted") OnScreen(why);
+        }
+
+        /// <summary>A warning in the game's own message area, top centre, in yellow.</summary>
+        static void OnScreen(string text)
+        {
+            if (!HighLogic.LoadedSceneIsFlight) return;
+            ScreenMessages.PostScreenMessage("KerK: " + text, 10f, ScreenMessageStyle.UPPER_CENTER,
+                XKCDColors.Yellow);
         }
 
         static void Throttle(double value)
@@ -206,8 +257,10 @@ namespace KerK
                 if (left > 5 && offCourse > OffCourseDegrees)
                 {
                     Throttle(0); // wait for the SAS to bring the nose back
+                    Turning(v, offCourse, now);
                     return;
                 }
+                Turned();
                 // Full throttle until the last second's worth, then eased off.
                 Throttle(Math.Max(0.01, along / (thrust / mass)));
                 return;
@@ -234,9 +287,10 @@ namespace KerK
                 if (!aligned)
                 {
                     state = State.Align; // a late burn beats one in the wrong direction
-                    HoldManeuver(v);
+                    Turning(v, offCourse, now);
                     return;
                 }
+                Turned();
                 burnDirection = burn.normalized;
                 leastLeft = left;
                 state = State.Burn;
@@ -250,9 +304,10 @@ namespace KerK
             if (!aligned)
             {
                 state = State.Align;
-                HoldManeuver(v);
+                Turning(v, offCourse, now);
                 return;
             }
+            Turned();
             if (Autowarp && !warpAsked && start - now > WarpMargin + 20 && TimeWarp.fetch != null)
             {
                 warpAsked = true;

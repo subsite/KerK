@@ -1,6 +1,7 @@
 # Build output (see build.sh)
 GameData/KerK/Plugins/
 GameData/KerK/PluginData/Core.bin
+GameData/KerK/PluginData/MechJeb.bin
 GameData/KerK/Web
 
 # MechJeb's DLLs, copied from the game to compile against
