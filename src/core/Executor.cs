@@ -61,19 +61,26 @@ namespace KerK
         public static void Start(Vessel v, bool all)
         {
             if (v.patchedConicSolver == null || v.patchedConicSolver.maneuverNodes.Count == 0)
-                throw new CommandException("There is no maneuver node to execute");
+                throw Refused("There is no maneuver node to execute");
             double exhaust;
             if (Thrust(v, out exhaust) <= 0)
-                throw new CommandException("No engine is running: activate a stage first");
+                throw Refused("No engine is running: activate a stage first");
             if (!HoldManeuver(v))
-                throw new CommandException("This vessel's SAS cannot hold a maneuver direction " +
-                                           "(it needs a better pilot or probe core)");
+                throw Refused("This vessel's SAS cannot hold a maneuver direction " +
+                              "(it needs a better pilot or probe core)");
             vesselId = v.id;
             allNodes = all;
             warpAsked = false;
             message = null;
             Turned();
             state = State.Align;
+        }
+
+        /// <summary>Why execution cannot start, said in the game as well as in the panel.</summary>
+        static CommandException Refused(string why)
+        {
+            OnScreen("Cannot execute the node. " + why);
+            return new CommandException(why);
         }
 
         /// <summary>The vessel points the right way: nothing to warn about.</summary>
