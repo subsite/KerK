@@ -6,8 +6,6 @@ using UnityEngine;
 [assembly: AssemblyTitle("KerK")]
 [assembly: AssemblyVersion("0.1.0.0")]
 [assembly: KSPAssembly("KerK", 0, 1)]
-// Makes KSP load MechJeb2 first, and refuse to load this plugin without it.
-[assembly: KSPAssemblyDependency("MechJeb2", 2, 15)]
 
 namespace KerK
 {

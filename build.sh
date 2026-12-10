@@ -4,6 +4,8 @@
 #   Plugins/KerK.dll           the loader, the only DLL KSP loads itself
 #   PluginData/Core.bin        everything else; the loader reloads it when it
 #                              changes, so a build takes effect in the running game
+#   PluginData/MechJeb.bin     the part that uses MechJeb; the core loads it only
+#                              when the game has MechJeb
 #   Web -> ../../web           link, so panel edits only need a browser reload
 #   KerK.version               the version file KSP-AVC and CKAN read
 #
@@ -65,10 +67,10 @@ mkdir -p "$out/Plugins" "$out/PluginData"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/kerk.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-compile() { # <output file> <sources...>
+compile() { # <output file> <sources and extra options...>
   local target="$1"; shift
   mcs -nostdlib -noconfig -target:library -optimize+ -debug- -nowarn:1591 \
-      "${refs[@]}" "${mj_refs[@]}" -define:MECHJEB -out:"$target" "$@"
+      "${refs[@]}" -out:"$target" "$@"
 }
 
 # Files are compiled elsewhere and then renamed into place: the running game keeps
@@ -92,18 +94,26 @@ printf 'namespace KerK { static class Release { public const string Version = "%
 # The game's Mono returns the already loaded copy when asked to load an assembly
 # with a name it knows, even from new bytes. So every build gets its own assembly
 # name (taken from the file name it is compiled to).
-core="$tmp/KerK.Core.$(date +%Y%m%d%H%M%S).dll"
+stamp="$(date +%Y%m%d%H%M%S)"
+core="$tmp/KerK.Core.$stamp.dll"
 compile "$core" "$root"/src/core/*.cs "$tmp/Release.cs"
+
+# The MechJeb part is compiled against this build of the core and against MechJeb.
+# It is put in place first: the loader watches Core.bin, and the new core must
+# find the part that was built for it.
+mj_part="$tmp/KerK.MechJeb.$stamp.dll"
+compile "$mj_part" "$root"/src/mechjeb/*.cs "-r:$core" "${mj_refs[@]}"
+install_file "$mj_part" "$out/PluginData/MechJeb.bin"
 install_file "$core" "$out/PluginData/Core.bin"
 
 IFS=. read -r major minor patch <<< "$version"
-releases="https://github.com/subsite/KerbalKneeboard/releases"
+releases="https://github.com/subsite/KerK/releases"
 printf '%s\n' \
   '{' \
   '  "NAME": "Kerbal Kneeboard",' \
   "  \"URL\": \"$releases/latest/download/KerK.version\"," \
   "  \"DOWNLOAD\": \"$releases\"," \
-  '  "GITHUB": { "USERNAME": "subsite", "REPOSITORY": "KerbalKneeboard" },' \
+  '  "GITHUB": { "USERNAME": "subsite", "REPOSITORY": "KerK" },' \
   "  \"VERSION\": { \"MAJOR\": $major, \"MINOR\": $minor, \"PATCH\": $patch }," \
   '  "KSP_VERSION_MIN": { "MAJOR": 1, "MINOR": 12, "PATCH": 0 },' \
   '  "KSP_VERSION_MAX": { "MAJOR": 1, "MINOR": 12, "PATCH": 99 }' \

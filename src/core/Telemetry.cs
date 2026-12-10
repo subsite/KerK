@@ -60,8 +60,8 @@ namespace KerK
             Section(t, "nodes", () => Nodes(v, ut), logError);
             t["paused"] = FlightDriver.Pause;
             t["pauseBeforeNode"] = Commands.PauseBeforeNodeArmed;
-            Section(t, "mj", () => MechJebBridge.Status(v), logError);
-            Section(t, "mjItems", () => MechJebBridge.ItemValues(v), logError);
+            Section(t, "mj", () => MechJebLink.Status(v), logError);
+            Section(t, "mjItems", () => MechJebLink.ItemValues(v), logError);
             return t;
         }
 

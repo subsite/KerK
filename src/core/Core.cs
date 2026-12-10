@@ -86,6 +86,7 @@ namespace KerK
             this.webRoot = webRoot;
             this.cfgPath = cfgPath;
             this.port = port;
+            MechJebLink.Load(modDir, Log);
             string error = StartServer(port);
             link = LinkWindow.Create(ChangePort);
             ShowLink(error);

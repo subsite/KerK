@@ -12,7 +12,7 @@ namespace KerK
         public static object Execute(string cmd, Args a, WsClient client)
         {
             if (cmd == "ping") return "pong";
-            if (cmd.StartsWith("mj.")) return MechJebBridge.Execute(cmd, a, ActiveVessel(), client);
+            if (cmd.StartsWith("mj.")) return MechJebLink.Execute(cmd, a, ActiveVessel(), client);
 
             switch (cmd)
             {

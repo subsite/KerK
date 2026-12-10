@@ -135,12 +135,13 @@ function executionState(t) {
 
 // Other mods that panels lean on, explained behind the "?" in their title bar.
 // found(t) tells from telemetry whether the mod is there, or null if unknown.
+// missing is what to say when it is not: a text, or a function of the telemetry.
 // repo is the repository the mod lists for itself in CKAN.
 const MECHJEB = {
   name: 'MechJeb 2',
   repo: 'https://github.com/MuMech/MechJeb2',
   found: (t) => (t.flight && t.mj ? !!t.mj.available : null),
-  missing: 'not on this vessel',
+  missing: (t) => (t.mj && t.mj.installed === false ? 'not installed' : 'not on this vessel'),
 };
 const ALARM_CLOCK = {
   name: 'Kerbal Alarm Clock',
@@ -738,10 +739,10 @@ const plannerPanel = (() => {
     id: 'planner', title: 'Maneuver Planner',
     needs: {
       mod: MECHJEB,
-      text: 'MechJeb works out the maneuvers (the same operations as its own ' +
-        'Maneuver Planner window) and flies the burn when a node is executed. ' +
+      text: 'Optional. MechJeb works out the maneuvers (the same operations as its ' +
+        'own Maneuver Planner window) and flies the burn when a node is executed. ' +
         'The vessel needs a MechJeb part, or MechJeb on every command pod as the ' +
-        'MechJeb for All mod gives.',
+        'MechJeb for All mod gives. Without MechJeb this panel stays off.',
     },
     build(body) {
       message = el('p', { class: 'muted' });
@@ -889,8 +890,9 @@ const readoutsPanel = (() => {
     id: 'readouts', title: 'MechJeb Readouts',
     needs: {
       mod: MECHJEB,
-      text: 'Every value here is one of the items MechJeb offers for its custom ' +
-        'info windows, computed by MechJeb for the vessel you are flying.',
+      text: 'Optional. Every value here is one of the items MechJeb offers for its ' +
+        'custom info windows, computed by MechJeb for the vessel you are flying. ' +
+        'Without MechJeb this panel stays empty.',
     },
     build(body) {
       rowsBox = el('div');
@@ -1828,7 +1830,8 @@ const needsStatus = []; // [mod, element showing whether it was found]
 function showNeeds(t) {
   for (const [mod, status] of needsStatus) {
     const found = t ? mod.found(t) : null;
-    setText(status, found == null ? '' : found ? '(found)' : '(' + mod.missing + ')');
+    const missing = typeof mod.missing === 'function' ? mod.missing(t) : mod.missing;
+    setText(status, found == null ? '' : found ? '(found)' : '(' + missing + ')');
     status.className = 'status ' + (found ? 'good' : found === false ? 'bad' : '');
   }
 }
