@@ -105,6 +105,15 @@ namespace KerK
             return d;
         }
 
+        /// <summary>Whether this vessel has a MechJeb that can be used.</summary>
+        public static bool AvailableFor(Vessel v)
+        {
+            if (status == null || v == null) return false;
+            object available;
+            return ((Obj)status(v)).TryGetValue("available", out available) && available is bool &&
+                   (bool)available;
+        }
+
         public static object ItemValues(Vessel v)
         {
             return itemValues != null ? itemValues(v) : null;

@@ -62,6 +62,7 @@ namespace KerK
             t["pauseBeforeNode"] = Commands.PauseBeforeNodeArmed;
             Section(t, "mj", () => MechJebLink.Status(v), logError);
             Section(t, "mjItems", () => MechJebLink.ItemValues(v), logError);
+            Section(t, "exec", () => Commands.ExecStatus(v), logError);
             return t;
         }
 
