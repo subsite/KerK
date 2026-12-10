@@ -192,7 +192,9 @@ namespace KerK
         static object ExecAutowarp(Args a, WsClient client)
         {
             Executor.Autowarp = a.Bool("on");
-            Vessel v = ActiveVessel();
+            // The panel also sends its remembered choice when it connects, which
+            // can be outside a flight: then there is no MechJeb to tell.
+            Vessel v = HighLogic.LoadedSceneIsFlight ? FlightGlobals.ActiveVessel : null;
             if (MechJebLink.AvailableFor(v))
                 MechJebLink.Execute("mj.autowarp", MechJebArgs("on", Executor.Autowarp), v, client);
             return null;

@@ -540,3 +540,6 @@ dialog.confirm .row.end { justify-content: flex-end; margin: 14px 0 0; }
 .panel.collapsed .panel-body { display: none; }
 .panel.collapsed h2 { border-bottom: 0; }
 .panel.collapsed .needs { border-bottom: 0; border-top: 1px solid var(--line); }
+
+/* A problem while a node is being executed, such as a vessel that cannot turn. */
+.exec-warning { color: var(--bad); margin: 6px 0; }
